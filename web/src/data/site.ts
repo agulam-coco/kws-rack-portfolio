@@ -8,13 +8,13 @@ export const person = {
 
 };
 
-// Short intro under your name in the top-left corner. Keep it to 2 or 3 short
-// paragraphs so it never runs into the section rail.
-export const about = {
-    paragraphs: [
-        "I build software, and lately a lot of it runs on hardware I can hold: tiny screens, a Pi in my dorm, and this rack.",
-        "At Grinnell I study CS and Linguistics, run Freesound, and am involved on campus",
-    ],
+// Sticky notes stuck on the rack. Until there's a photo, each one is drawn
+// in CSS from its text. To use a photo of a real note: crop it, remove the
+// background (transparent .webp), put it in public/media/notes/, and set img.
+// The text stays as the alt text for screen readers.
+export const notes = {
+    hello: { text: "hi, i'm jason\n(cs + ling '28)", img: "" },
+    unplug: { text: "don't unplug pls", img: "" },
 };
 
 // hint: shown above the tab bar on touch screens (no hover there), so people

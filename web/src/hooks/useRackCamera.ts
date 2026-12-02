@@ -14,6 +14,9 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 // side text and hover cards, phones use almost the full width
 const fill = () => (window.innerWidth <= 700 ? 0.94 : 0.58);
 
+// how far above center the first shelf sits (x screen height)
+const OVERVIEW_LIFT = 0.1;
+
 // Color grade, lamp, and side panel: room look vs zoomed-in look.
 const LOOK_ROOM = { "--grade": 0.65, "--lamp": 1, "--side": 1 };
 const LOOK_FINAL = { "--grade": 0.3, "--lamp": 0.6, "--side": 1 };
@@ -50,7 +53,10 @@ export function useRackCamera(scope: RefObject<HTMLElement | null>, ready: boole
         const yFor = (id: string) => () => {
             const unit = rack.querySelector<HTMLElement>(`[data-stage="${id}"]`)!;
             const center = unit.offsetTop + unit.offsetHeight / 2;
-            return window.innerHeight / 2 - center * zoom();
+            // the first shelf sits a little above center, closer to your name,
+            // so the switch peeks in underneath
+            const lift = id === "overview" ? window.innerHeight * OVERVIEW_LIFT : 0;
+            return window.innerHeight / 2 - center * zoom() - lift;
         };
 
         const placeRoom = () => {

@@ -11,6 +11,7 @@ import { SKIP_INTRO, markIntroSeen } from "../lib/intro";
 
 const FILL = 0.94;      // how much of the screen width the rack fills
 const SNAP_DELAY = 350; // ms after you stop scrolling before it settles on a shelf
+const FIRST_TOP = 170;  // px from the top of the screen to the first shelf (clears the name + links)
 
 export function setupPhoneScroll(root: HTMLElement) {
     const html = document.documentElement;
@@ -40,8 +41,9 @@ export function setupPhoneScroll(root: HTMLElement) {
         const first = unit(stages[0].id);
         const last = unit(stages[stages.length - 1].id);
         const rackTop = rack.offsetTop;
-        // room above the first shelf and below the last so both can sit centered
-        const padTop = Math.max(0, vh / 2 - (rackTop + first.offsetTop + first.offsetHeight / 2) * z);
+        // the first shelf starts just under the name and links at the top;
+        // room below the last shelf so it can sit centered
+        const padTop = Math.max(0, FIRST_TOP - (rackTop + first.offsetTop) * z);
         const padBottom = Math.max(0, vh / 2 - (rack.offsetHeight - last.offsetTop - last.offsetHeight / 2) * z);
 
         gsap.set(camera, { transformOrigin: "50% 0", scale: z, x: 0, y: padTop });

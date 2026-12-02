@@ -170,7 +170,8 @@
 }
 
 .port:hover .jack,
-.port:focus-visible .jack {
+.port:focus-visible .jack,
+.port.is-lit .jack {
     box-shadow: inset 0 4px 4px #000, 0 0 0 2px var(--green);
 }
 
@@ -807,3 +808,60 @@
         animation: none;
     }
 }
+
+/* ---------- sticky notes (StickyNote.tsx) ---------- */
+/* drawn notes are stand-ins until they're photos of real ones */
+.hero { position: relative; }
+
+.note {
+    position: absolute;
+    z-index: 2;
+    margin: 0;
+    pointer-events: none;
+    transform: translateZ(1px);
+}
+
+/* paper version: the sticky-note paper image with the text written on in
+   pen. The paper has its own curl, so the shadow follows its shape. */
+.note:not(.is-photo) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 12px 10px 16px;
+    box-sizing: border-box;
+    font: 19px/1.05 "Nanum Pen Script", var(--font-hand);
+    color: #26313f;
+    background: url("/media/notes/paper.webp") center / 100% 100% no-repeat;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .2)) drop-shadow(0 5px 5px rgba(40, 25, 5, .35));
+}
+
+.note-hello {
+    right: 40px;
+    top: -10px;
+    width: 116px;
+    height: 104px;
+    rotate: 3deg;
+}
+
+.note-unplug:not(.is-photo) {
+    width: 60px;
+    height: 60px;
+    padding: 8px 7px 12px;
+    font-size: 15px;
+}
+
+/* a smaller note stuck half under the big one */
+.note-unplug {
+    right: 146px;
+    bottom: -4px;
+    z-index: 1;
+    rotate: -7deg;
+}
+
+/* photo version: the photo already has its own shadow and shape */
+.note.is-photo {
+    height: auto;
+    filter: drop-shadow(0 4px 5px rgba(40, 25, 5, .4));
+}
+.note-hello.is-photo { width: 120px; }
+.note-unplug.is-photo { width: 72px; }

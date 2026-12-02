@@ -5,6 +5,8 @@ import { router } from "./router";
 import { Analytics } from "@vercel/analytics/react"
 import "@fontsource-variable/newsreader";
 import "@fontsource-variable/newsreader/wght-italic.css";
+// stand-in handwriting for the sticky notes, until they are photos
+import "@fontsource/nanum-pen-script/latin-400.css";
 import "./styles/globals.css";
 
 createRoot(document.getElementById("root")!).render(

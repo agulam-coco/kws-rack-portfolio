@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
-import { about, experience, person, ports, stack, stages } from "../data/site";
+import { experience, person, ports, stack, stages } from "../data/site";
 import { cameraState, jumpTo, onStageChange } from "../lib/cameraState";
 
 const ROW = 30; // px per stage on the rail (keep in sync with --row in hud.css)
@@ -11,6 +11,24 @@ const CONTACT = stages.findIndex((s) => s.id === "contact");
 const TOUCH = window.matchMedia("(hover: none)").matches;
 const NUDGE_WAIT = 700; // ms of no scrolling before the nudge plays
 const nudged = new Set<number>(); // shelves that already nudged this visit
+
+// Top left: name, role, and three quiet links. The about lives on the rack
+// now, as sticky notes (see StickyNote.tsx).
+function Intro() {
+    return (
+        <header className="hud-intro">
+            <p className="hud-who">
+                <b>{person.name}</b>
+                <span>{person.role}</span>
+            </p>
+            <p className="hud-links-top">
+                <a href={`mailto:${person.email}`}>email</a>
+                <a href={person.github} target="_blank" rel="noopener noreferrer">github</a>
+                {person.resume && <a href={person.resume} target="_blank" rel="noopener noreferrer">resume</a>}
+            </p>
+        </header>
+    );
+}
 
 // Desktop: plain text in the corners. Your name and a short about up top,
 // and a rail bottom left like the U-numbers on a rack. The green marker rides
@@ -78,15 +96,7 @@ export default function Hud({ show }: { show: boolean }) {
 
     return (
         <div className={`hud${show ? " is-on" : ""}`} data-stage={i}>
-            <header className="hud-intro">
-                <p className="hud-who">
-                    <b>{person.name}</b>
-                    <span>{person.role}</span>
-                </p>
-                <div className="hud-about">
-                    {about.paragraphs.map((t) => <p key={t}>{t}</p>)}
-                </div>
-            </header>
+            <Intro />
 
             {/* phones only: the hatch text is too small to read on a phone,
                 so the same info slides up here at the contact stage */}

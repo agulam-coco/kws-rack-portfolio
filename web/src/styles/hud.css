@@ -28,46 +28,62 @@
     pointer-events: auto;
 }
 
-/* name, top left */
+/* name, top left. Two shades only: --text for the name, --muted for
+   everything else. */
 .hud-who {
     margin: 0;
-    font-family: var(--font-mono);
-    font-size: 12px;
-    line-height: 1.7;
-    letter-spacing: .04em;
+    font: 13px/1.5 var(--font-mono);
     color: var(--muted);
 }
 
 .hud-who b {
     display: block;
+    margin-bottom: 3px;
+    font: 500 21px/1.2 var(--font-display);
+    letter-spacing: -.005em;
     color: var(--text);
-    font-weight: 500;
-    letter-spacing: .14em;
-    text-transform: uppercase;
 }
 
-/* short about, under the name */
+.hud-who span { white-space: nowrap; }
+
+.hud-links-top {
+    display: flex;
+    gap: 16px;
+    margin: 14px 0 0;
+    font: 13px var(--font-mono);
+}
+
+.hud-links-top a {
+    color: var(--muted);
+    text-decoration: none;
+    transition: color .2s ease;
+}
+
+.hud-links-top a:hover,
+.hud-links-top a:focus-visible {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    outline: none;
+}
+
+/* calm dark corner behind the name so the room's glow doesn't fight it */
+.hud::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(560px 380px at 0 0, rgba(12, 9, 7, .78), rgba(12, 9, 7, .35) 55%, transparent 80%);
+}
+
+/* name block, top left */
 .hud-intro {
     pointer-events: auto;
     /* fits in the gap left of the rack (the rack is 58% of the screen wide) */
     width: clamp(180px, calc(21vw - 70px), 250px);
 }
 
-.hud-about {
-    margin-top: 16px;
-    font-family: var(--font-display);
-    font-size: 15px;
-    line-height: 1.55;
-    color: rgba(236, 230, 220, .62);
-}
-
-.hud-about p {
-    margin: 0 0 10px;
-}
-
-.hud-about p:last-child {
-    margin-bottom: 0;
-}
 
 /* rail, bottom left */
 .hud-rail {
@@ -181,7 +197,7 @@
     }
 
     /* dark fade behind the name only (fixed height, so nothing has to
-       re-layout when the about text hides) */
+       re-layout when the links hide) */
     .hud-intro::before {
         content: "";
         position: absolute;
@@ -191,23 +207,26 @@
         z-index: -1;
     }
 
-    /* while the about shows, the fade covers it too */
+    /* while the links show, the fade covers them too */
     .hud[data-stage="0"] .hud-intro::before {
         height: 100%;
     }
 
-    /* the about only shows on the first screen, then tucks away */
-    /* the about only shows on the first screen, then fades away
+    /* the links only show on the first screen, then fade away
        (opacity only, so the phone doesn't re-layout every frame) */
-    .hud-about {
+    .hud-links-top {
         margin-top: 10px;
-        font-size: 15px;
+        pointer-events: auto;
         transition: opacity .3s ease;
     }
 
-    .hud:not([data-stage="0"]) .hud-about {
+    .hud:not([data-stage="0"]) .hud-links-top {
         opacity: 0;
+        pointer-events: none;
     }
+
+    /* the corner shade is for desktop; phones already have the top fade */
+    .hud::before { display: none; }
 
     /* rail becomes a tab bar along the bottom */
     .hud-rail {
@@ -420,13 +439,6 @@
     }
 }
 
-/* short screens: drop the about so it can't hit the rail */
-@media (max-height: 640px) {
-    .hud-about {
-        display: none;
-    }
-}
-
 @media (prefers-reduced-motion: reduce) {
 
     .hud,
@@ -439,4 +451,5 @@
     }
 
 }
+
 
