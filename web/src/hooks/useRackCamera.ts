@@ -26,6 +26,10 @@ const SCROLL_PER_STAGE = 0.7; // how much scrolling moves you one shelf (x scree
 const SNAP_DELAY = 400;       // ms of no scrolling before it settles onto the nearest shelf
 const SNAP_DURATION = 0.6;    // s the settle takes
 
+// ---------- intro ----------
+const PUSH_IN = 2.1;          // s the push-in from the room takes
+const SWAP_AT = 1.85;         // s into it that the HTML rack replaces the painted one
+
 export function useRackCamera(scope: RefObject<HTMLElement | null>, ready: boolean) {
     useGSAP(() => {
         const root = scope.current!;
@@ -236,34 +240,41 @@ export function useRackCamera(scope: RefObject<HTMLElement | null>, ready: boole
             // the swap fades several big layers at once; giving them their own
             // GPU layer keeps the browser from repainting them. Set now (behind
             // the loader) so the layers already exist when the first frame runs.
-            gsap.set([rack, desk, fg, ...blur], { willChange: "opacity" });
+            gsap.set([desk, fg, ...blur], { willChange: "opacity" });
+            gsap.set(rack, { willChange: "opacity" });
+            root.classList.add("is-intro"); // see rack-3d.css
             const intro = gsap.timeline({
             paused: true, // starts when the loader fades (below)
             onComplete: () => {
+                root.classList.remove("is-intro");
                 document.documentElement.style.overflow = "";
                 gsap.set([rack, desk, fg, ...blur], { willChange: "auto" });
                 markIntroSeen();
             },
         })
             // the push in
-            .to(tilt, { scale: 1, y: 0, duration: 2.1, ease: "power2.inOut" }, 0)
+            .to(tilt, { scale: 1, y: 0, duration: PUSH_IN, ease: "power2.inOut" }, 0)
             // chair slides out first
             .to(fg, { yPercent: 35, scale: 1.3, autoAlpha: 0, duration: 1.1, ease: "power2.in" }, 0.15)
-            // swap: HTML rack fades in exactly as the painted one fades out
-            .to(rack, { autoAlpha: 1, duration: 0.5, ease: "power1.inOut" }, 0.9)
-            .to(desk, { autoAlpha: 0, duration: 0.5, ease: "power1.inOut" }, 0.9)
             // focus pull: room goes soft and darker
             .to(blur, { autoAlpha: 1, duration: 1, ease: "power1.inOut" }, 1.1)
             .to(fairy, { autoAlpha: 0.35, duration: 1 }, 1.1)
+            // swap: the HTML rack only comes in once the camera has (nearly)
+            // landed. Scaling the live rack is what made the intro freeze: the
+            // browser redraws the whole rack at the new size every frame. The
+            // push-in itself is just images, which the GPU scales for free.
+            .to(rack, { opacity: 1, duration: 0.4, ease: "power1.inOut" }, SWAP_AT)
+            .to(desk, { autoAlpha: 0, duration: 0.4, ease: "power1.inOut" }, SWAP_AT)
             // ease the lighting into the zoomed-in look
-            .to(grade, { opacity: LOOK_FINAL["--grade"], duration: 1 }, 1.2)
-            .to(lamp, { opacity: LOOK_FINAL["--lamp"], duration: 1 }, 1.2);
+            .to(grade, { opacity: LOOK_FINAL["--grade"], duration: 0.6 }, SWAP_AT)
+            .to(lamp, { opacity: LOOK_FINAL["--lamp"], duration: 0.6 }, SWAP_AT);
             // start while the loader is still fading so it reads as one move
             loaderGone.then(() => { if (alive) intro.delay(0.15).play(); });
         }
 
         return () => {
             alive = false;
+            root.classList.remove("is-intro");
             document.documentElement.style.overflow = "";
             cameraState.goTo = () => { };
             window.clearTimeout(snapTimer);
