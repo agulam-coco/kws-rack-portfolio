@@ -25,7 +25,7 @@ export const projects: Project[] = [
     },
     {
         id: "decibulb", name: "decibulb", shelf: "nodes", color: "#ec4899",
-        summary: "An old mixer on my desk that controls my room's lights. Open source, so you can plug in your own.",
+        summary: "An old MIDI mixer hooked up to a Raspberry Pi, so the faders control my room's lights.",
         tags: ["Raspberry Pi", "Python", "MIDI", "Bluetooth"],
         preview: "/media/previews/decibulb-card.jpg",
         links: { github: "https://github.com/agulam-coco/decibulb" },
@@ -46,7 +46,7 @@ export const projects: Project[] = [
     },
     {
         id: "guitars", name: "Music", shelf: "builds", color: "#a855f7",
-        summary: "Bass and guitar. Mostly improv, mostly loud.",
+        summary: "I play bass and guitar, mostly improv.",
         tags: ["Bass", "Guitar", "Improv"],
         preview: "/media/previews/guitars-card.jpg",
     },

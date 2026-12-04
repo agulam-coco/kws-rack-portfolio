@@ -25,7 +25,7 @@ export const stages = [
         label: "/01 overview",
         hint: "scroll down, it's a whole rack",
         title: person.name,
-        body: "CS and Linguistics at Grinnell, class of 2028. I write software, and lately a lot of it runs on hardware I can actually hold.",
+        body: "CS and Linguistics at Grinnell, class of 2028. I like projects that mix software and hardware, like this site, which is based on my server rack.",
     },
     {
         id: "network",
@@ -52,7 +52,7 @@ export const stages = [
         id: "builds",
         label: "/05 builds",
         hint: "the amp and the pi open too",
-        title: "Off the screen",
+        title: "Outside of code",
         body: "Things I've made or put together that aren't just code.",
     },
     {

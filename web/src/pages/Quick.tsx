@@ -53,7 +53,7 @@ export default function Quick() {
                 </section>
 
                 <section className="qv-section">
-                    <h2>Off the screen</h2>
+                    <h2>{stages.find((s) => s.id === "builds")!.title}</h2>
                     <ul className="qv-list">
                         {builds.map((p) => <ProjectItem key={p.id} p={p} />)}
                     </ul>
