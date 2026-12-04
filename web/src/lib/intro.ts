@@ -33,3 +33,10 @@ export const ROOM_SRC = {
     desk: sharp ? room("room-desk.webp") : undefined,
     fg: sharp ? room("room-fg.webp") : undefined,
 };
+
+// ---------- loader -> intro handoff ----------
+// The push-in waits for the loader to start fading, otherwise half of it
+// plays behind the loader and you only see the tail end of it.
+let release: () => void = () => { };
+export const loaderGone = new Promise<void>((r) => { release = r; });
+export const releaseIntro = () => release();

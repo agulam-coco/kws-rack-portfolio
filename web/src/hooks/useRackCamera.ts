@@ -5,7 +5,7 @@ import { useGSAP } from "@gsap/react";
 import { stages } from "../data/site";
 import { ROOM } from "../data/room";
 import { cameraState, setStage } from "../lib/cameraState";
-import { IS_PHONE, SKIP_INTRO, markIntroSeen } from "../lib/intro";
+import { IS_PHONE, SKIP_INTRO, loaderGone, markIntroSeen } from "../lib/intro";
 import { setupPhoneScroll } from "./phoneScroll";
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
@@ -150,7 +150,10 @@ export function useRackCamera(scope: RefObject<HTMLElement | null>, ready: boole
 
         document.documentElement.style.overflow = "hidden";
         gsap.set(tilt, { scale: s0 / z, y: (y0 - yc) / z, autoAlpha: 1 });
-        gsap.set(rack, { ...LOOK_ROOM, autoAlpha: 0 }); // painted rack shows first
+        // painted rack shows first. opacity, not autoAlpha: visibility:hidden would
+        // skip painting the HTML rack until the swap, and that first paint (scaled
+        // up, mid push-in) is the hitch you see. This way it's painted behind the loader.
+        gsap.set(rack, { ...LOOK_ROOM, opacity: 0, visibility: "visible" });
 
         // ---------- alignment check: visit /?align ----------
         // freezes on the room shot with the HTML rack half see-through
@@ -193,6 +196,7 @@ export function useRackCamera(scope: RefObject<HTMLElement | null>, ready: boole
         window.addEventListener("touchstart", onTouchStart, { passive: true });
         window.addEventListener("touchend", onTouchEnd, { passive: true });
 
+        let alive = true; // false once this setup is torn down
         // lighting layers, animated by opacity (GPU) instead of CSS variables (repaint)
         const grade = rack.querySelector(".rack-grade");
         const lamp = rack.querySelectorAll(".rack-light, .rack-rim");
@@ -218,18 +222,23 @@ export function useRackCamera(scope: RefObject<HTMLElement | null>, ready: boole
             gsap.set(grade, { opacity: LOOK_FINAL["--grade"] });
             gsap.set(lamp, { opacity: LOOK_FINAL["--lamp"] });
             gsap.set(rack, { autoAlpha: 1 });
-            gsap.fromTo(tilt,
-                { scale: 1.04, y: 14, autoAlpha: 0 },
+            gsap.set(tilt, { scale: 1.04, y: 14, autoAlpha: 0 });
+            loaderGone.then(() => {
+                if (!alive) return;
+                gsap.to(tilt,
                 {
-                    scale: 1, y: 0, autoAlpha: 1, duration: 0.9, delay: 0.3, ease: "power2.out",
+                    scale: 1, y: 0, autoAlpha: 1, duration: 0.9, delay: 0.15, ease: "power2.out",
                     onComplete: () => { gsap.set(tilt, { clearProps: "willChange" }); markIntroSeen(); },
                 });
+            });
             document.documentElement.style.overflow = "";
-        } else gsap.timeline({
-            delay: 0.35, // let the loader fade out first
+        } else {
             // the swap fades several big layers at once; giving them their own
-            // GPU layer for the intro keeps the browser from repainting them
-            onStart: () => { gsap.set([rack, desk, fg, ...blur], { willChange: "opacity" }); },
+            // GPU layer keeps the browser from repainting them. Set now (behind
+            // the loader) so the layers already exist when the first frame runs.
+            gsap.set([rack, desk, fg, ...blur], { willChange: "opacity" });
+            const intro = gsap.timeline({
+            paused: true, // starts when the loader fades (below)
             onComplete: () => {
                 document.documentElement.style.overflow = "";
                 gsap.set([rack, desk, fg, ...blur], { willChange: "auto" });
@@ -248,11 +257,13 @@ export function useRackCamera(scope: RefObject<HTMLElement | null>, ready: boole
             .to(fairy, { autoAlpha: 0.35, duration: 1 }, 1.1)
             // ease the lighting into the zoomed-in look
             .to(grade, { opacity: LOOK_FINAL["--grade"], duration: 1 }, 1.2)
-            .to(lamp, { opacity: LOOK_FINAL["--lamp"], duration: 1 }, 1.2)
-            // a bit quicker on phones, where every frame costs more
-            ;
+            .to(lamp, { opacity: LOOK_FINAL["--lamp"], duration: 1 }, 1.2);
+            // start while the loader is still fading so it reads as one move
+            loaderGone.then(() => { if (alive) intro.delay(0.15).play(); });
+        }
 
         return () => {
+            alive = false;
             document.documentElement.style.overflow = "";
             cameraState.goTo = () => { };
             window.clearTimeout(snapTimer);

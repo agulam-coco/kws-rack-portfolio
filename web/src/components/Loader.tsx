@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { releaseIntro } from "../lib/intro";
 
 const COUNT = 8;      // switches in the row
 const STEP_MS = 140;  // min gap between flips, so even a cached load shows the sequence
@@ -18,7 +19,7 @@ export default function Loader({ progress, done }: { progress: number; done: boo
 
     useEffect(() => {
         if (!done || on < COUNT) return;
-        const t = setTimeout(() => setGone(true), HOLD_MS);
+        const t = setTimeout(() => { setGone(true); releaseIntro(); }, HOLD_MS);
         return () => clearTimeout(t);
     }, [done, on]);
 
