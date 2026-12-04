@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { experience, person, ports, stack, stages } from "../data/site";
@@ -25,6 +26,7 @@ function Intro() {
                 <a href={`mailto:${person.email}`}>email</a>
                 <a href={person.github} target="_blank" rel="noopener noreferrer">github</a>
                 {person.resume && <a href={person.resume} target="_blank" rel="noopener noreferrer">resume</a>}
+                <Link to="/quick">quick view</Link>
             </p>
         </header>
     );
@@ -114,6 +116,7 @@ export default function Hud({ show }: { show: boolean }) {
                     <a href={person.linkedin} target="_blank" rel="noopener noreferrer">linkedin</a>
                     <a href={person.github} target="_blank" rel="noopener noreferrer">github</a>
                     {person.resume && <a className="is-resume" href={person.resume} target="_blank" rel="noopener noreferrer">resume ↗</a>}
+                    <Link to="/quick">quick view</Link>
                 </p>
             </section>
 

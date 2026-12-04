@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import Rack from "../components/Rack";
 import Room from "../components/Room";
 import Loader from "../components/Loader";
@@ -52,6 +53,8 @@ export default function Home() {
 
     return (
         <>
+            {/* first thing Tab reaches: skip the rack, read it all on one page */}
+            <Link className="skip-link" to="/quick">Skip to the quick view</Link>
             <Loader progress={progress} done={ready} />
             <main ref={scene} className="scene">
                 <div className="viewport">

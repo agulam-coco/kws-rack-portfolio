@@ -54,6 +54,7 @@
 }
 
 .hud-links-top a {
+    white-space: nowrap;
     color: var(--muted);
     text-decoration: none;
     transition: color .2s ease;
