@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { now } from "../../data/site";
+import { SKIP_INTRO, introLanded } from "../../lib/intro";
 
-const START_MS = 2600;  // wait for the intro to land before typing
+const START_MS = 2600;  // no intro: wait for the loader before typing
 const TYPE_MS = 55;     // per character (plus a little random jitter)
 const ERASE_MS = 28;
 const HOLD_MS = 3200;   // how long a value stays before the next swap
@@ -14,6 +15,9 @@ export default function NowDisplay() {
 
     useEffect(() => {
         let alive = true;
+
+        // npm run snapshot pictures the rack with the screen still blank
+        if ("__rackSnapshot" in window) return;
 
         if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
             setText(now.map((r) => r.values[0]));
@@ -41,7 +45,9 @@ export default function NowDisplay() {
         };
 
         (async () => {
-            await sleep(START_MS);
+            // with the intro, start once the camera lands. Until then the rack on
+            // screen is a picture of it with a blank screen (npm run snapshot).
+            await (SKIP_INTRO ? sleep(START_MS) : introLanded.then(() => sleep(250)));
 
             // boot: type every row once
             for (let i = 0; i < now.length && alive; i++) {

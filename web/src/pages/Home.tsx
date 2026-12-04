@@ -7,6 +7,8 @@ import { useLenis } from "../hooks/useLenis";
 import { preloadAll } from "../lib/preload";
 import Hud from "../components/Hud";
 import { cameraState } from "../lib/cameraState";
+import { ROOM_SRC } from "../lib/intro";
+import { RACK_SNAP } from "../data/rackSnap.generated";
 
 export default function Home() {
     const scene = useRef<HTMLElement>(null);
@@ -57,6 +59,10 @@ export default function Home() {
                         <div className="tilt">
                             <Room layer="back" />
                             <Rack />
+                            {ROOM_SRC.rackSnap && (
+                                <img className="rack-snap" src={ROOM_SRC.rackSnap} alt="" aria-hidden
+                                    style={{ left: RACK_SNAP.x, top: RACK_SNAP.y, width: RACK_SNAP.w, height: RACK_SNAP.h }} />
+                            )}
                             <Room layer="front" />
                         </div>
                     </div>

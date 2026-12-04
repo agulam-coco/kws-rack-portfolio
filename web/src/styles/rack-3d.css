@@ -208,16 +208,11 @@
         inset 0 -2px 3px rgba(0, 0, 0, .15);
 }
 /* ---------- intro push-in ----------
-   While the whole scene is scaling, anything that repaints on its own (LED
-   blinks, LCD flicker, fairy twinkle) or uses a filter has to be redrawn at
-   the new scale every frame. Hold all of it still until the camera lands. */
+   The rack during the push-in is a picture of it (npm run snapshot) taken
+   with no animations running. Keep the live rack in that same still state
+   until the camera lands, so swapping the picture for it can't be seen. */
 .scene.is-intro *,
 .scene.is-intro *::before,
 .scene.is-intro *::after {
-    animation-play-state: paused !important;
-}
-
-.scene.is-intro .note,
-.scene.is-intro .ring rect {
-    filter: none !important;
+    animation: none !important;
 }

@@ -9,8 +9,13 @@ function introSeen() {
     try { return localStorage.getItem(SEEN_KEY) === "1"; } catch { return false; }
 }
 
+// resolves when the intro's camera move is done (the LCD waits for it)
+let landed: () => void = () => { };
+export const introLanded = new Promise<void>((r) => { landed = r; });
+
 export function markIntroSeen() {
     try { localStorage.setItem(SEEN_KEY, "1"); } catch { /* private mode etc. */ }
+    landed();
 }
 
 export const SKIP_INTRO = introSeen();
@@ -31,6 +36,8 @@ export const ROOM_SRC = {
     deskEmpty: sharp ? room("room-desk-empty.webp") : undefined,
     deskEmptyBlur: IS_PHONE ? undefined : room("room-desk-empty-blur.webp"),
     desk: sharp ? room("room-desk.webp") : undefined,
+    // the real rack as a picture, moved during the push-in (npm run snapshot)
+    rackSnap: sharp ? room("rack-snap.webp") : undefined,
     fg: sharp ? room("room-fg.webp") : undefined,
 };
 

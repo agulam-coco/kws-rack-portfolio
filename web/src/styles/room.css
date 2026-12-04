@@ -93,6 +93,17 @@
     pointer-events: none;
 }
 
+/* the real rack as a picture, sitting exactly on top of it during the
+   push-in (positioned by Home.tsx from rackSnap.generated.ts) */
+.rack-snap {
+    position: absolute;
+    max-width: none;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    will-change: opacity;
+}
+
 /* ---------- lighting ---------- */
 /* warm color grade that keeps the beige saturated */
 .rack-grade {

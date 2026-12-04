@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "previews": "node --experimental-strip-types scripts/previews.ts"
+    "previews": "node --experimental-strip-types scripts/previews.ts",
+    "snapshot": "node --experimental-strip-types scripts/rack-snapshot.ts"
   },
   "dependencies": {
     "@floating-ui/react": "^0.27.20",
@@ -31,6 +32,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "oxlint": "^1.88.0",
+    "playwright": "^1.63.0",
     "typescript": "~6.0.3",
     "vite": "^8.3.4"
   }
