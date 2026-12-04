@@ -10,7 +10,7 @@ const IDS = ports.map((p) => p.cable).filter((c) => c && c !== "home");
 
 // plugs that go into the TOP of a device (cable arrives from above).
 // everything else is a front jack (cable hangs out the bottom of the plug).
-const TOP_ENTRY = new Set(["watch-my-tokens", "fissure", "freesound", "builds"]);
+const TOP_ENTRY = new Set(["watch-my-tokens", "fissure", "wifidar", "freesound", "builds"]);
 
 // yellow loom with one green accent
 const YELLOW: [string, string] = ["#e3bb3c", "#8c6b10"];
@@ -30,7 +30,7 @@ const STAGE_CABLES: Record<string, string[]> = {
     overview: [],
     network: IDS,
     now: ["about"],
-    projects: ["watch-my-tokens", "fissure", "freesound"],
+    projects: ["watch-my-tokens", "fissure", "wifidar", "freesound"],
     builds: ["builds"],
     contact: ["contact"],
 };

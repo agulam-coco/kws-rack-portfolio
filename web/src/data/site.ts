@@ -72,10 +72,10 @@ export const ports: { label: string; stage: StageId; cable: string }[] = [
     { label: "ABOUT", stage: "now", cable: "about" },
     { label: "WMT", stage: "projects", cable: "watch-my-tokens" },
     { label: "FISSURE", stage: "projects", cable: "fissure" },
+    { label: "WIFIDAR", stage: "projects", cable: "wifidar" },
     { label: "FREESOUND", stage: "projects", cable: "freesound" },
     { label: "BUILDS", stage: "builds", cable: "builds" },
     { label: "CONTACT", stage: "contact", cable: "contact" },
-    { label: "SFP", stage: "overview", cable: "" }
 ];
 
 // Each row types out its first value, then rows with more than one value

@@ -1,0 +1,70 @@
+I wanted to build something real on Foxglove.
+
+If you haven't heard of it, Foxglove is what a lot of robotics teams use to look at their robot's data. Camera feeds, lidar, motor readings, all lined up on one timeline so you can replay what happened and figure out why the robot did what it did.
+
+<video src="/media/projects/wifidar/tin-drop.mp4" autoPlay muted loop playsInline></video>
+
+## The idea
+
+My first idea was an ESP32 that sends its temperature to Foxglove. Then I realized Foxglove's Plot panel already does that, so a custom panel showing one number wasn't saying much.
+
+Robots see the world with lidar, a spinning laser that measures how far away things are. Foxglove draws that in 3D. I don't have a lidar, but I do have an ESP32 with a round screen, and its Wi-Fi radio can hear every network nearby and tell how strong each one is.
+
+So: what if Wi-Fi was the sensor? 🤔
+
+![The 3D radar in Foxglove](/media/projects/wifidar/radar.webp)
+
+Each scan turns into a 3D radar. I'm the blue dot in the middle, each network is a bar, the slice it sits in is its Wi-Fi channel, and taller and closer means stronger.
+
+## Making it two-way
+
+The part I cared about most was sending stuff *back*. Most dashboards only show data. I wrote my own Foxglove panel, Signal Hunter, with a Track button on every network. Click it, and the command goes from Foxglove to my Python bridge, down USB to the ESP32, and the board's screen turns into a hot/cold finder for that one network.
+
+![Tracking a network: the board, a copy of its screen, the panel, and the plot](/media/projects/wifidar/tracking-live.webp)
+
+That middle panel isn't a camera. It's a copy of the ESP32's screen that the bridge redraws in Python from data it already has, so Foxglove shows what the device shows without sending any pixels.
+
+## Building it without the hardware
+
+The first thing I wrote was a fake ESP32 in Python that sends the exact same lines the real one would. That let me build the whole laptop side first. When the real board was ready, I swapped one line and it mostly just worked.
+
+I did the same with the camera: a fake test pattern where frame 120 always looks the same, so dropped frames are easy to spot. Then the real webcam with one flag.
+
+![The fake camera next to the radar](/media/projects/wifidar/fake-cam.webp)
+
+The firmware is C with ESP-IDF, same board and screen setup as [Watch My Tokens](/projects/watch-my-tokens), so at least I already knew the pins this time 😅
+
+![The real board scanning](/media/projects/wifidar/board.webp)
+
+## The demo (and the bug it found)
+
+I live in a dorm, so there's no router of mine to walk toward. I used my phone's hotspot instead and covered it with a metal Uno tin. The signal drops from about -25 dBm to -65, and the ring on the board, the screen copy, and the plot all drop with it.
+
+![The setup: webcam on a lamp, looking down at the board](/media/projects/wifidar/setup.webp)
+
+The first time I tried it, the finder got stuck on "searching..." forever, even after the tin came off. Turns out my phone had switched from channel 6 to channel 1, and the board only listened on the channel it started on. It never happened with the fake, because the fake never changes channels.
+
+Now, every third miss in a row, it sweeps every channel for the same network and follows it.
+
+![Both covers and both recoveries](/media/projects/wifidar/drop-and-recover.webp)
+
+## Small things I'm glad I did
+
+- **Privacy.** A scan picks up everyone's networks, not just mine. The bridge hashes every hardware address into an ID like `net-3fa2c1` before anything reaches Foxglove, and I wrote a little script that checks a recording for anything that slipped through before it goes public.
+- **Recordings.** Every session saves to a file you can open later and scrub through. The panel knows when it's in a replay and turns the Track buttons off.
+
+![Replaying the demo](/media/projects/wifidar/replay.webp)
+
+## The 1969 bug
+
+My log messages all said they were from Dec 31, 1969. I never set their timestamp, so it was 0, which is midnight Jan 1, 1970 in UTC, or 6 PM the night before in Central time.
+
+Later on, the 3D panel had a red error the whole time that I assumed was about my camera. It was the same bug: a transform with no timestamp, which Foxglove said was 498,987 hours old. One line fixed both.
+
+## What I'd add next
+
+- Have Signal Hunter rebuild its tracking state from the recording during a replay, since right now that only lives in the panel's memory
+- A case for the board
+- Take it on an actual walk with a laptop in a backpack
+
+![Everything I used](/media/projects/wifidar/parts.webp)

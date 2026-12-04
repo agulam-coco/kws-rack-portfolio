@@ -31,6 +31,13 @@ export const projects: Project[] = [
         links: { live: "https://fissure-xi.vercel.app", github: "https://github.com/agulam-coco/fissure" },
     },
     {
+        id: "wifidar", name: "wifidar", shelf: "nodes", color: "#3b82f6",
+        summary: "An ESP32 that streams Wi-Fi into Foxglove as a 3D radar, with a panel that sends commands back to the board.",
+        tags: ["ESP32-C3", "Foxglove", "Python"],
+        preview: "/media/previews/wifidar-card.jpg",
+        links: { github: "https://github.com/agulam-coco/wifidar" },
+    },
+    {
         id: "freesound", name: "Freesound", shelf: "nodes", color: "#22c55e",
         event: "Grinnell College",
         summary: "Grinnell's student music group. I help run it and built the website.",
