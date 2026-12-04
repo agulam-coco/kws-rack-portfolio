@@ -9,7 +9,7 @@ export default function BuildsShelf() {
             <span className="tag">BUILDS</span>
             <AmpHead project={getProject("guitars")!} />
             <PiUnit project={getProject("server-rack")!} />
-            <MixerUnit project={getProject("mixer-lights")!} />
+            <MixerUnit project={getProject("decibulb")!} />
         </section>
     );
 }

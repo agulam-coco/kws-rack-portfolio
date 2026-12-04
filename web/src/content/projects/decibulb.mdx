@@ -1,0 +1,138 @@
+The lights in my room are smart bulbs I can control with Alexa, but sometimes I don't want to talk to anything and I just want the lights a little lower. The only other way was the Govee app, which is a lot of taps just to dim a light.
+
+So I built a light switch for my desk, except it's a mixer. Slide a fader up and a bulb gets brighter, slide it down and it dims. I also wanted to do it all with stuff I already had lying around.
+
+<video src="/media/projects/decibulb/room-clip.mp4" poster="/media/projects/decibulb/room-clip-poster.webp" autoPlay muted loop playsInline preload="metadata" className="wu-narrow" aria-label="My hand on the R24's faders while the lamp turns the whole wall red, white, green, and pink" />
+
+## The plan
+
+I already have Raspberry Pis running in [my rack](/projects/server-rack), so the idea was to plug a mixer into one, have the Pi watch the faders and send that to the bulbs.
+
+I had two mixers to pick from.
+
+<div className="wu-grid wu-grid-2">
+  <figure>
+    <img src="/media/projects/decibulb/r24.webp" alt="Zoom R24 recorder and mixer under red lights" />
+    <figcaption>The Zoom R24, which I hadn't touched in a while</figcaption>
+  </figure>
+  <figure>
+    <img src="/media/projects/decibulb/mix12fx.webp" alt="Mackie Mix12FX mixer with a property of Freesound sticker" />
+    <figcaption>The Mackie Mix12FX (this one is Freesound's, not mine)</figcaption>
+  </figure>
+</div>
+
+The Mackie is fully analog, so the only way to read it would be a hack: play a different tone into each channel and have the Pi measure how loud each one comes out. The R24 skips all that. It's also a USB controller, so every fader sends its own message over USB, and Linux already supports it. I went with the R24.
+
+## The power problem
+
+I lost the R24's power adapter a while ago. It can run off USB alone in controller mode, and it worked on my laptop, but on the Pi it wouldn't turn on. The Pi's logs had this hundreds of times:
+
+```
+usb usb1-port1: over-current change #268
+```
+
+The Pi kept cutting power to the USB port because the R24 was pulling too much. My Pi runs off PoE through a HAT, and a Pi 5 only lets its USB ports pull a lot of power when it knows it's on a big enough charger. Through a HAT it can't tell, so it plays it safe.
+
+There's a setting to lift that limit, but it's only safe if the HAT can give that much. Mine is a 52Pi P33 rated for 4.5A, and adding up the Pi, the NVMe drive and the R24 came out to about 2.2A normally and 4.6A if everything maxed out at once. So one line in `/boot/firmware/config.txt` fixed it:
+
+```
+usb_max_current_enable=1
+```
+
+<div className="wu-grid wu-grid-2">
+  <figure>
+    <img src="/media/projects/decibulb/screen-on.webp" alt="The R24 with its screen lit up" />
+    <figcaption>Finally a screen</figcaption>
+  </figure>
+  <figure>
+    <img src="/media/projects/decibulb/usb-port.webp" alt="USB cable plugged into the R24's device port with the light on" />
+    <figcaption>Powered off the Pi through this one cable</figcaption>
+  </figure>
+</div>
+
+## Reading the faders
+
+I set the R24 to AUDIO I/F and it showed up on the Pi as `R24 MIDI 1`, no drivers needed. Then I slid fader 1 up and watched what came out:
+
+```
+ 24:0   Pitch bend              0, value -8192
+ ...
+ 24:0   Pitch bend              0, value 8191
+```
+
+Every fader sends its own channel, from -8192 at the bottom to 8191 at the top, in tiny steps. The buttons show up as notes. So I had 8 faders, a master and a bunch of buttons all talking to the Pi.
+
+![The R24 on my desk next to the rack](/media/projects/decibulb/desk.webp)
+
+## Making it something other people can use
+
+Somewhere around here I realized this shouldn't just be a script that only works in my room. A lot of people have an old mixer or MIDI controller lying around, and a lot of people have smart lights. So I turned it into an open source project.
+
+It has three pieces. **Boards** are whatever has the faders. **Devices** are whatever the faders control. And in the middle, a **config file** says things like "fader 1 is the desk lamp." Every board turns into the same simple events, like `fader.1 = 0.62`, so if you want to add your own mixer or your own lights, you write one file and nothing else changes.
+
+I named it **decibulb**, decibel plus bulb. I went through a bunch of audio words first (sidechain is apparently a crypto thing), and decibulb was the one nobody had taken.
+
+I built it one small step at a time and made sure each step worked on the Pi before moving on. The first real command was `decibulb monitor`, which shows everything the board does live:
+
+```
+fader.1    ████████████░░░░░░░░ 0.62
+master     ████████████████████ 1.00
+play       pressed
+jog        → +1
+```
+
+Going through every button turned up some weird stuff. The 8 buttons over the faders send different numbers in REC, SOLO and MUTE mode, so it's 24 buttons, not 8. The jog wheel sends how far it moved instead of a position, since it spins forever.
+
+## Talking to the bulbs
+
+My bulbs are Govee H6008s. I was hoping to control them over Wi-Fi, but they don't support Govee's local network API, and the cloud API only allows about 10 requests a minute per bulb. A fader sends about 20 a second.
+
+So I went with Bluetooth. It's completely local and doesn't care about the campus network. There's a `decibulb discover` command that finds every bulb, and `--blink` flashes each one so you can tell which is the desk lamp.
+
+## Faders, meet lights
+
+With a config file saying which bulb is which, `decibulb run` connects to every bulb and listens to the board. I moved fader 1 and the desk lamp followed it.
+
+<video src="/media/projects/decibulb/color-sweep.mp4" poster="/media/projects/decibulb/color-sweep-poster.webp" autoPlay muted loop playsInline preload="metadata" className="wu-narrow" aria-label="Sliding the color fader on the R24 while the lamps change color" />
+
+The first thing I noticed was that the bottom half of the fader felt pointless. At halfway the lamp already looked bright. Eyes notice changes in dim light way more than bright light, so decibulb squares the fader position now. Halfway is 25% power, which looks about halfway.
+
+## The lag
+
+It worked, but it felt laggy. If I moved a fader fast, the lamp kept sliding for a second or two after I stopped.
+
+I assumed it was Bluetooth and spent a while trying to make it faster, which didn't help. Then I wrote a script that pretends to be the mixer so I could log it without sitting at the board. Every command came back in about 45 ms, so Bluetooth was fine.
+
+The problem was the bulb. It says "got it" in 45 ms, but then it fades to the new value, and the fade takes longer than that. Send commands faster than it can fade and it lines them up and plays them one after another. My Bluetooth tweak made it worse, since it sent commands even faster.
+
+The fix was waiting 0.3 seconds between commands to each bulb and only sending the newest fader value. The bulbs only show about 3 changes a second, but it still feels smooth because each one fades into the next.
+
+<div className="wu-grid wu-grid-3">
+  <figure>
+    <img src="/media/projects/decibulb/room-red.webp" alt="My desk and rack with the wall lit red" />
+  </figure>
+  <figure>
+    <img src="/media/projects/decibulb/room-green.webp" alt="The same desk with the wall lit green" />
+  </figure>
+  <figure>
+    <img src="/media/projects/decibulb/room-pink.webp" alt="The same desk with the wall lit pink" />
+  </figure>
+</div>
+
+## Keeping it running
+
+A few days later the Pi couldn't find the R24 at all, and the log said `Undervoltage detected!`. The Pi was running a bunch of Docker containers by then, so there wasn't enough power left for the R24 to start. I moved the Pi off PoE onto a full power cable and it came back.
+
+Then I fixed everything that broke if the setup wasn't perfect:
+
+- It checks which lamps are on when it starts, so the master fader skips lamps that are off
+- It skips commands that wouldn't change anything, since every command costs 0.3 seconds
+- If the R24 is off or gets unplugged, it waits for it and picks it back up
+- If a lamp drops off Bluetooth, it searches for it every 30 seconds until it's back
+- It runs as a service, so it starts when the Pi boots and restarts if it crashes
+
+## v0.1.0
+
+Every push to GitHub runs all 137 tests on three versions of Python, and none of them need the real mixer or bulbs. The README covers setup and everything I learned the hard way, like the power stuff. It's tagged v0.1.0 under MIT at [github.com/agulam-coco/decibulb](https://github.com/agulam-coco/decibulb).
+
+Next is room volume. Alexa plays through the Pi, out of the R24 and into my speakers, and one fader sets how loud it is.

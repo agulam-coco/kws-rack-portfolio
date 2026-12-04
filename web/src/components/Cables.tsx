@@ -10,12 +10,12 @@ const IDS = ports.map((p) => p.cable).filter((c) => c && c !== "home");
 
 // plugs that go into the TOP of a device (cable arrives from above).
 // everything else is a front jack (cable hangs out the bottom of the plug).
-const TOP_ENTRY = new Set(["watch-my-tokens", "fissure", "wifidar", "freesound", "builds"]);
+const TOP_ENTRY = new Set(["watch-my-tokens", "decibulb", "wifidar", "freesound", "builds"]);
 
 // yellow loom with one green accent
 const YELLOW: [string, string] = ["#e3bb3c", "#8c6b10"];
 const GREEN: [string, string] = ["#34c46f", "#11673a"];
-const COLOR: Record<string, [string, string]> = { fissure: GREEN };
+const COLOR: Record<string, [string, string]> = { decibulb: GREEN };
 
 const GAP = 4.3;   // spacing between cables in the bundle
 const BOOT = 11;   // length of the rubber boot behind each plug
@@ -30,7 +30,7 @@ const STAGE_CABLES: Record<string, string[]> = {
     overview: [],
     network: IDS,
     now: ["about"],
-    projects: ["watch-my-tokens", "fissure", "wifidar", "freesound"],
+    projects: ["watch-my-tokens", "decibulb", "wifidar", "freesound"],
     builds: ["builds"],
     contact: ["contact"],
 };

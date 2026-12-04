@@ -71,7 +71,7 @@ export const ports: { label: string; stage: StageId; cable: string }[] = [
     { label: "HOME", stage: "overview", cable: "home" },
     { label: "ABOUT", stage: "now", cable: "about" },
     { label: "WMT", stage: "projects", cable: "watch-my-tokens" },
-    { label: "FISSURE", stage: "projects", cable: "fissure" },
+    { label: "DECIBULB", stage: "projects", cable: "decibulb" },
     { label: "WIFIDAR", stage: "projects", cable: "wifidar" },
     { label: "FREESOUND", stage: "projects", cable: "freesound" },
     { label: "BUILDS", stage: "builds", cable: "builds" },

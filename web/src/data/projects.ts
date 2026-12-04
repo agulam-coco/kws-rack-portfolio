@@ -24,11 +24,11 @@ export const projects: Project[] = [
         links: { github: "https://github.com/agulam-coco/watch-my-tokens" },
     },
     {
-        id: "fissure", name: "Fissure", shelf: "nodes", color: "#f59e0b",
-        event: "Hack Dearborn 2026",
-        summary: "Clusters NHTSA complaints by meaning to catch vehicle defects before the recall does.",
-        tags: ["Python", "IBM watsonx", "Data"],
-        links: { live: "https://fissure-xi.vercel.app", github: "https://github.com/agulam-coco/fissure" },
+        id: "decibulb", name: "decibulb", shelf: "nodes", color: "#ec4899",
+        summary: "An old mixer on my desk that controls my room's lights. Open source, so you can plug in your own.",
+        tags: ["Raspberry Pi", "Python", "MIDI", "Bluetooth"],
+        preview: "/media/previews/decibulb-card.jpg",
+        links: { github: "https://github.com/agulam-coco/decibulb" },
     },
     {
         id: "wifidar", name: "wifidar", shelf: "nodes", color: "#3b82f6",
@@ -55,12 +55,6 @@ export const projects: Project[] = [
         summary: "My homelab and the rack this site is based on.",
         tags: ["Raspberry Pi", "Linux"],
         preview: "/media/previews/server-rack-card.jpg",
-    },
-    {
-        id: "mixer-lights", name: "Mixer Lights", shelf: "builds", color: "#ef4444",
-        summary: "An old mixer on my desk that controls my room's lights.",
-        tags: ["Raspberry Pi", "MIDI", "Hardware"],
-        preview: "/media/previews/mixer-lights-card.jpg",
     },
 ];
 

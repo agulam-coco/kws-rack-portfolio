@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { Navigate, createBrowserRouter } from "react-router";
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
 
@@ -7,6 +7,8 @@ import NotFound from "./pages/NotFound";
 // doesn't pay for code it isn't using.
 export const router = createBrowserRouter([
     { path: "/", element: <Home /> },
+    // decibulb used to live here as "Mixer Lights", so old links still work
+    { path: "/projects/mixer-lights", element: <Navigate to="/projects/decibulb" replace /> },
     { path: "/projects/:slug", lazy: () => import("./pages/ProjectPage").then((m) => ({ Component: m.default })) },
     { path: "/snapshot", lazy: () => import("./pages/Snapshot").then((m) => ({ Component: m.default })) },
     { path: "*", element: <NotFound /> },
