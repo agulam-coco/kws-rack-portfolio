@@ -14,54 +14,67 @@
     pointer-events: none;
 }
 
-/* stop the blinking caret once the loader is gone (hidden animations still
-   cost the browser work every frame) */
-.loader.is-done .loader-line::after {
-    animation: none;
+/* row of toggle switches that flip up one by one as things load */
+.boot-row {
+    display: flex;
+    gap: 14px;
 }
 
-.loader-inner {
-    width: min(260px, 70vw);
-    font-family: var(--font-mono);
+/* the slot + round bushing the bat pivots on */
+.boot-sw {
+    position: relative;
+    width: 16px;
+    height: 30px;
+    border-radius: 4px;
+    background: radial-gradient(circle at 50% 50%, #5a5550 0 2.5px, #2a2724 3.5px 5px, transparent 5.5px), #1a1816;
+    box-shadow: inset 0 1px 3px #000, 0 0 0 1px #2e2a26;
+    perspective: 60px;
 }
 
-.loader-line {
-    margin: 0 0 12px;
-    font-size: 12px;
-    letter-spacing: .08em;
-    color: var(--led);
-    text-shadow: 0 0 8px rgba(93, 255, 138, .4);
+/* the bat: pivots at the slot's center. pointing down = off, up = on */
+.boot-sw b {
+    position: absolute;
+    left: 50%;
+    bottom: 50%;
+    width: 6px;
+    height: 12px;
+    margin-left: -3px;
+    border-radius: 3px 3px 2px 2px;
+    background: linear-gradient(90deg, #6e6a66, #b7b2ab 45%, #5c5854);
+    transform-origin: 50% 100%;
+    transform: rotateX(180deg);
 }
 
-.loader-line::after {
-    content: "_";
-    animation: caret 1s steps(2) infinite;
+.boot-sw.is-on b {
+    animation: flip .26s cubic-bezier(.4, 0, .2, 1) forwards;
 }
 
-@keyframes caret {
-    50% {
-        opacity: 0;
-    }
+/* tip lights up once the switch is on */
+.boot-sw b::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 4px;
+    border-radius: 3px 3px 1px 1px;
+    background: transparent;
+    transition: background .1s .2s, box-shadow .1s .2s;
 }
 
-.loader-bar {
-    height: 2px;
-    background: #2a2622;
-    overflow: hidden;
-}
-
-.loader-bar i {
-    display: block;
-    height: 100%;
+.boot-sw.is-on b::after {
     background: var(--led);
-    box-shadow: 0 0 8px var(--led);
-    transform-origin: left;
-    transition: transform .3s ease;
+    box-shadow: 0 0 8px rgba(93, 255, 138, .6);
 }
 
-.loader-pct {
-    margin: 10px 0 0;
-    font-size: 11px;
-    color: var(--muted);
-    text-align: right;
+/* swing through, overshoot a bit, settle */
+@keyframes flip {
+    0% { transform: rotateX(180deg); }
+    70% { transform: rotateX(-18deg); }
+    100% { transform: rotateX(0deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .boot-sw.is-on b {
+        animation: none;
+        transform: none;
+    }
 }
