@@ -6,6 +6,7 @@ import { useRackCamera } from "../hooks/useRackCamera";
 import { useLenis } from "../hooks/useLenis";
 import { preloadAll } from "../lib/preload";
 import Hud from "../components/Hud";
+import { cameraState } from "../lib/cameraState";
 
 export default function Home() {
     const scene = useRef<HTMLElement>(null);
@@ -20,6 +21,28 @@ export default function Home() {
     useEffect(() => {
         document.documentElement.classList.add("no-pinch");
         return () => document.documentElement.classList.remove("no-pinch");
+    }, []);
+
+    // keyboard users: tabbing to something on the rack moves the camera to
+    // that shelf, the same way scrolling would
+    useEffect(() => {
+        const root = scene.current;
+        const viewport = root?.querySelector<HTMLElement>(".viewport");
+        if (!root || !viewport) return;
+        const onFocus = (e: FocusEvent) => {
+            const el = e.target as HTMLElement;
+            if (!el.matches(":focus-visible")) return; // mouse clicks don't move the camera
+            const stage = el.closest<HTMLElement>("[data-stage]")?.dataset.stage;
+            if (stage) cameraState.goTo(stage, 0.6);
+        };
+        // backup for browsers without overflow: clip (Safari < 16)
+        const unscroll = () => { viewport.scrollTop = 0; viewport.scrollLeft = 0; };
+        root.addEventListener("focusin", onFocus);
+        viewport.addEventListener("scroll", unscroll);
+        return () => {
+            root.removeEventListener("focusin", onFocus);
+            viewport.removeEventListener("scroll", unscroll);
+        };
     }, []);
 
     useLenis();

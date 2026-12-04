@@ -101,6 +101,7 @@
 html.phone-scroll .viewport {
     position: relative;
     overflow: hidden;
+    overflow: clip; /* see rack-3d.css */
 }
 
 /* the rack page can't be pinch-zoomed: it multiplies the GPU memory and

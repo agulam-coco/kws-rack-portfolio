@@ -9,6 +9,10 @@
     height: 100lvh;
     /* phones: don't jump when the address bar hides */
     overflow: hidden;
+    /* clip, not just hidden: an overflow:hidden box can still be scrolled by the
+       browser, and Tab does exactly that to bring a focused link into view,
+       which slides the whole scene up past the rack. clip can't be scrolled. */
+    overflow: clip;
     display: flex;
     justify-content: center;
     perspective: 2200px;
