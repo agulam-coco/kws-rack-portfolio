@@ -28,8 +28,8 @@ export default function BottomPanel() {
     useEffect(() => {
         const el = canvas.current!;
         const ctx = el.getContext("2d")!;
-        const short = toColumns(name);
-        const fixed = name !== "" && short.length <= COLS; // short enough to stand still
+        const short = toColumns(name || (reducedMotion() ? "Jason" : ""));
+        const fixed = short.length > 0 && short.length <= COLS; // short enough to stand still
         const cols = fixed ? short : toColumns(name ? `${name}   ` : NEWS);
         const start = Math.floor((COLS - cols.length) / 2);
 
@@ -54,7 +54,7 @@ export default function BottomPanel() {
         };
 
         draw(at.current);
-        if (fixed || reducedMotion()) return;
+        if (fixed) return;
 
         // only runs while the display is on screen
         let timer = 0;

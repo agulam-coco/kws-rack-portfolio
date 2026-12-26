@@ -1,9 +1,9 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { builds, nodes, type Project } from "../data/projects";
-import { experience, looking, person, school, stages, type StageId } from "../data/site";
+import { experience, person, school, stages, type StageId } from "../data/site";
 import Token from "./Token";
-import { pointAt, setActive, stopPointing, useActive } from "../lib/active";
+import { pointAt, setActive, stopPointing, takeAsked, useActive } from "../lib/active";
 import { cameraState, onStageChange } from "../lib/cameraState";
 import { isNarrow } from "../lib/screen";
 
@@ -35,14 +35,18 @@ function Shelf({ id, list, open }: { id: StageId; list: Project[]; open: boolean
     const first = list[0].id;
     const shown = list.some((p) => p.id === active) ? active : first;
 
-    // arriving on a shelf picks its first project
-    useEffect(() => { if (open && !isNarrow()) setActive(first); }, [open, first]);
+    // arriving on a shelf picks the project you asked for, or its first
+    useEffect(() => {
+        if (!open || isNarrow()) return;
+        const asked = takeAsked(list.map((p) => p.id));
+        if (asked !== "elsewhere") setActive(asked ?? first);
+    }, [open, first, list]);
 
     return (
         <section {...props(id, open)} aria-label={id === "projects" ? "Projects" : "Builds"}>
             <ul className="names" style={{ "--n": list.length } as CSSProperties}>
                 {list.map((p) => (
-                    <li key={p.id} className={p.id === shown ? "is-shown" : undefined}>
+                    <li key={p.id} data-name={p.id} className={p.id === shown ? "is-shown" : undefined}>
                         <Link
                             to={`/projects/${p.id}`}
                             onPointerMove={(e) => {
@@ -56,10 +60,7 @@ function Shelf({ id, list, open }: { id: StageId; list: Project[]; open: boolean
                             <b>{p.name}</b>
                             <span className="peek">
                                 <Token id={p.id} shown={open && p.id === shown} />
-                                <span className="about">
-                                    <span>{p.summary} {p.more} <u>Read the write-up</u></span>
-                                    <span className="tags">{p.tags.map((t) => <span key={t}>{t}</span>)}</span>
-                                </span>
+                                <span className="about">{p.line} <u>Read the write-up</u></span>
                             </span>
                         </Link>
                     </li>
@@ -82,20 +83,17 @@ function Contact({ open }: { open: boolean }) {
                 {experience.map((e) => (
                     <li key={e.org}>
                         <b>{e.org}</b>
-                        <span>{e.role}, {e.when.toLowerCase()}</span>
-                        <span>{e.did}</span>
+                        <span>{e.line}</span>
                     </li>
                 ))}
                 <li>
                     <b>{school.name}</b>
                     <span>{school.line}</span>
-                    <span>{school.more}</span>
                 </li>
             </ul>
             <a className="contact-token" href={`mailto:${person.email}`} aria-label={`Email ${person.email}`}>
                 <Token id="contact" shown={open} />
             </a>
-            <p className="looking">{looking}</p>
             <ul className="names">
                 {links.map(([label, href]) => (
                     <li key={label} className="is-shown">

@@ -74,9 +74,10 @@ function narrow(root: HTMLElement) {
     window.scrollTo(0, savedScroll);
 
     const behavior = reducedMotion() ? ("auto" as const) : ("smooth" as const);
-    cameraState.goTo = (id) => {
-        if (id === "home") window.scrollTo({ top: 0, behavior });
-        else root.querySelector(`[data-panel="${id}"]`)?.scrollIntoView({ behavior });
+    cameraState.goTo = (id, _duration, project) => {
+        if (id === "home") return window.scrollTo({ top: 0, behavior });
+        const spot = root.querySelector(`[data-name="${project}"]`) ?? root.querySelector(`[data-panel="${id}"]`);
+        spot?.scrollIntoView({ behavior });
     };
     const track = () => { savedScroll = window.scrollY; };
     // start once most of the rack has scrolled into view
@@ -130,11 +131,10 @@ function wide(root: HTMLElement) {
         poses = stages.map((st, i) => {
             if (!i) return { s: s0, x: m + leftW + pad, y: m + wall - rh * s0 };
             const unit = rack.querySelector<HTMLElement>(`[data-stage="${st.id}"]`)!;
-            // shelves sit in the middle, but the rack never lifts off the floor.
-            // At the end it steps aside and leaves the page to the links.
+            // shelves sit in the middle, but the rack never lifts off the floor
             const floor = H - m - rh * s1;
             const y = Math.max(floor, H / 2 - (unit.offsetTop + unit.offsetHeight / 2) * s1);
-            return { s: s1, x: i === last ? W - rw * s1 * 0.36 : x1, y: i === last ? floor : y };
+            return { s: s1, x: x1, y: i === last ? floor : y };
         });
         closed = ROWS.map(([a, b]) => shareOf(a, a + b, W - m * 2, cap));
         svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
