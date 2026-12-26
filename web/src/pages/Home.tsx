@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import LightFader from "../components/LightFader";
+import Loader from "../components/Loader";
 import Panels from "../components/Panels";
 import Rack from "../components/Rack";
 import { person } from "../data/site";
@@ -15,6 +16,7 @@ export default function Home() {
 
     return (
         <main ref={scene} className="scene">
+            <Loader />
             <Link className="skip-link" to="/quick">Skip to the quick view</Link>
             <div className="view">
                 <h1 className="sr-only">{person.name}</h1>

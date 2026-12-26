@@ -2,6 +2,8 @@ import { useLayoutEffect, type RefObject } from "react";
 import gsap from "gsap";
 import Lenis from "lenis";
 import { stages } from "../data/site";
+import { booted } from "../lib/boot";
+import { startHops } from "../lib/hops";
 import { cameraState, setStage } from "../lib/cameraState";
 import { gapBetween, shareOf, tallestCap, wordPath } from "../lib/nameShape";
 import { isNarrow, NARROW, reducedMotion } from "../lib/screen";
@@ -13,7 +15,7 @@ const ROWS: [string, string][] = [["JA", "SON"], ["CH", "IGA"], ["BA", "TIA"]];
 const STAGE_SCROLL = 0.9;  // how much scrolling moves you one stop (x screen height)
 const SNAP_DELAY = 350;    // ms of no scrolling before it settles on the nearest stop
 const SNAP_TIME = 0.7;     // s the settle takes
-const INTRO_HOLD = 0.7;    // s the name stands alone before the rack comes in
+const INTRO_HOLD = 0.55;   // s the name stands alone, once the boot screen is gone, before the rack comes in
 const INTRO_TIME = 1.35;   // s the rack takes to push through
 const TALLEST_SHELF = 370; // px, so a zoomed-in shelf always fits the screen
 
@@ -77,10 +79,20 @@ function narrow(root: HTMLElement) {
         else root.querySelector(`[data-panel="${id}"]`)?.scrollIntoView({ behavior });
     };
     const track = () => { savedScroll = window.scrollY; };
+    // start once most of the rack has scrolled into view
+    let stopHops = () => { };
+    const io = new IntersectionObserver(([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        stopHops = startHops(rack, () => { const b = rack.getBoundingClientRect(); return b.bottom > 200 && b.top < window.innerHeight * 0.7; });
+    }, { threshold: 0.55 });
+    booted.then(() => io.observe(box));
     window.addEventListener("scroll", track, { passive: true });
     return () => {
         window.removeEventListener("resize", layout);
         window.removeEventListener("scroll", track);
+        io.disconnect();
+        stopHops();
         cameraState.goTo = () => { };
         rack.style.transform = box.style.height = svg.style.height = "";
     };
@@ -178,8 +190,12 @@ function wide(root: HTMLElement) {
     draw();
 
     // ---------- the rack pushes in ----------
+    let stopHops = () => { };
+    const landed = () => { seen = true; stopHops = startHops(rack, () => cameraState.stage === 0); };
     const tween = intro.q === 1 ? null
-        : gsap.to(intro, { q: 1, duration: INTRO_TIME, delay: INTRO_HOLD, ease: "power3.inOut", onComplete: () => { seen = true; } });
+        : gsap.to(intro, { q: 1, duration: INTRO_TIME, delay: INTRO_HOLD, ease: "power3.inOut", paused: true, onComplete: landed });
+    let alive = true;
+    booted.then(() => { if (alive) { if (tween) tween.play(); else landed(); } });
 
     // ---------- scrolling ----------
     const lenis = still ? null : new Lenis({ lerp: 0.14 });
@@ -228,7 +244,9 @@ function wide(root: HTMLElement) {
     root.addEventListener("focusin", onFocus);
 
     return () => {
+        alive = false;
         tween?.kill();
+        stopHops();
         gsap.ticker.remove(tick);
         lenis?.destroy();
         window.clearTimeout(timer);

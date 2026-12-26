@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import { builds, nodes, type Project } from "../data/projects";
-import { experience, person, stages, type StageId } from "../data/site";
+import { experience, looking, person, school, stages, type StageId } from "../data/site";
 import Token from "./Token";
 import { pointAt, setActive, stopPointing, useActive } from "../lib/active";
 import { cameraState, onStageChange } from "../lib/cameraState";
@@ -40,7 +40,7 @@ function Shelf({ id, list, open }: { id: StageId; list: Project[]; open: boolean
 
     return (
         <section {...props(id, open)} aria-label={id === "projects" ? "Projects" : "Builds"}>
-            <ul className="names">
+            <ul className="names" style={{ "--n": list.length } as CSSProperties}>
                 {list.map((p) => (
                     <li key={p.id} className={p.id === shown ? "is-shown" : undefined}>
                         <Link
@@ -56,7 +56,10 @@ function Shelf({ id, list, open }: { id: StageId; list: Project[]; open: boolean
                             <b>{p.name}</b>
                             <span className="peek">
                                 <Token id={p.id} shown={open && p.id === shown} />
-                                <span>{p.summary}</span>
+                                <span className="about">
+                                    <span>{p.summary} {p.more} <u>Read the write-up</u></span>
+                                    <span className="tags">{p.tags.map((t) => <span key={t}>{t}</span>)}</span>
+                                </span>
                             </span>
                         </Link>
                     </li>
@@ -83,7 +86,16 @@ function Contact({ open }: { open: boolean }) {
                         <span>{e.did}</span>
                     </li>
                 ))}
+                <li>
+                    <b>{school.name}</b>
+                    <span>{school.line}</span>
+                    <span>{school.more}</span>
+                </li>
             </ul>
+            <a className="contact-token" href={`mailto:${person.email}`} aria-label={`Email ${person.email}`}>
+                <Token id="contact" shown={open} />
+            </a>
+            <p className="looking">{looking}</p>
             <ul className="names">
                 {links.map(([label, href]) => (
                     <li key={label} className="is-shown">

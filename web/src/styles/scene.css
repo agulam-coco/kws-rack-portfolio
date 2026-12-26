@@ -44,6 +44,14 @@
 
 .jobs { margin: 0; padding: 0; list-style: none; }
 .jobs span { display: block; }
+.jobs span + span { margin-top: 6px; }
+
+.about { display: flex; justify-content: space-between; gap: 3vw; }
+.about > span:first-child { max-width: 58ch; }
+.about u { white-space: nowrap; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+.names a:hover .about u { white-space: nowrap; text-decoration-thickness: 3px; }
+.tags { flex: none; display: block; text-align: right; }
+.tags span { display: block; }
 
 .jobs b {
     display: block;
@@ -178,16 +186,17 @@
         transition: opacity .3s .15s, visibility 0s .15s;
     }
 
-    .names { font-size: min(6.1vw, 11.5vh); }
+    .panel { --name: min(6.1vw, 11.5vh); }
+    .names { font-size: var(--name); }
 
     /* the picture and the line belong to one name at a time, up top */
     .peek {
         position: absolute;
-        inset: 0 0 auto;
-        height: 47vh;
+        /* everything above the names: the token takes what the words don't need */
+        inset: 0 0 calc(var(--n) * .92 * var(--name) + 3.6vh);
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 1.6vh;
         font-size: clamp(15px, 1.18vw, 22px);
         visibility: hidden;
     }
@@ -198,17 +207,19 @@
     .is-shown .peek { visibility: inherit; }
     .names li:not(.is-shown) b { opacity: .5; }
 
+    /* contact: work along the top, the plug in the middle, links at the bottom */
+    .panel[data-panel="contact"] { --name: min(4.7vw, 8.8vh); justify-content: space-between; }
+
     .jobs {
-        position: absolute;
-        top: 0;
-        display: flex;
-        gap: 6vw;
-        font-size: clamp(15px, 1.18vw, 22px);
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 3vw;
+        font-size: clamp(14px, 1.12vw, 21px);
     }
 
-    .jobs li { max-width: 36ch; }
-    .jobs b { white-space: nowrap; }
-    .jobs b { font-size: min(3.3vw, 6.4vh); }
+    .jobs b { font-size: min(2.9vw, 5.8vh); white-space: nowrap; }
+    .contact-token { flex: 1; min-height: 0; margin: 1vh 0; display: flex; }
+    .looking { margin: 0 0 1.4vh; font-size: clamp(15px, 1.18vw, 22px); }
 
     .panel[data-panel="contact"] li b { transition: opacity .15s; }
     .panel[data-panel="contact"] .names:hover li:not(:hover) b { opacity: .5; }
@@ -240,10 +251,12 @@
     .names b { font-size: clamp(54px, 17.5vw, 130px); }
     .peek { margin-top: 12px; }
     .token { height: 88vw; max-height: 60vh; }
-    .peek > span { display: block; margin-top: 10px; }
+    .about { display: block; margin-top: 10px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 10px; opacity: .75; }
+    .contact-token { display: block; margin-top: 30px; }
+    .looking { margin: 20px 0 18px; font-size: 18px; }
     .panel[data-panel="contact"] .jobs li { margin-bottom: 30px; }
     .jobs b { font-size: clamp(34px, 10vw, 76px); }
-    .jobs + .names { margin-top: 64px; }
     .panel[data-panel="contact"] li { margin-bottom: 8px; }
     .panel[data-panel="contact"] .names b { font-size: min(11.2vw, 100px); }
 }

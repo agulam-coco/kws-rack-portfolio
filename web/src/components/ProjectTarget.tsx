@@ -16,6 +16,7 @@ export default function ProjectTarget({ project, className, children }: {
         <Link
             to={`/projects/${project.id}`}
             className={`${className} project-target${active ? " is-active" : ""}`}
+            data-project={project.id}
             style={{ "--accent": project.color } as CSSProperties}
             aria-label={project.name}
             onPointerMove={(e) => {
