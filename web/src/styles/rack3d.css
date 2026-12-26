@@ -3,6 +3,15 @@
    lights and dot display, and stops painting its own surfaces. */
 .rack-3d { position: absolute; pointer-events: none; }
 
+/* a thin shadow that stays close, so it never reaches the name beside it */
+.rack.is-3d::before {
+    content: "";
+    position: absolute;
+    inset: 40px 0 0;
+    border-radius: 5px;
+    box-shadow: 0 3px 7px rgba(0, 0, 0, .3);
+}
+
 .rack.is-3d .rack-back,
 .rack.is-3d .rail,
 .rack.is-3d .rack-handle,

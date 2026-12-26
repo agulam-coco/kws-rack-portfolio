@@ -1,7 +1,7 @@
 import {
     ACESFilmicToneMapping, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight,
     ExtrudeGeometry, Group, HemisphereLight, Mesh, MeshStandardMaterial, type MeshStandardMaterialParameters,
-    PCFShadowMap, PerspectiveCamera, PlaneGeometry, Scene, ShadowMaterial, Shape, 
+    PCFShadowMap, PerspectiveCamera, Scene, Shape, 
     TubeGeometry, Vector3, WebGLRenderer,
 } from "three";
 import { getBlend, lights } from "../lights";
@@ -13,7 +13,7 @@ import { grain, layerLines, wear, weave } from "./textures";
 // (.is-3d in rack3d.css). Everything here is measured off it, so the two can't
 // drift apart. It only draws when something on the rack has changed.
 
-const PAD = 32;          // room round the rack for its shadow
+const PAD = 32;          // room round the rack for parts that hop past its edge
 const FAR = 4000;        // camera distance: long, so there's very little perspective
 const BOOT = 11;         // rubber boot behind each plug (matches Cables.tsx)
 const CABLE_Z = 17;
@@ -262,11 +262,6 @@ export function rack3d(rack: HTMLElement) {
         caps = [];
         loom.length = 0;
         fixtures = null;
-
-        const shadow = new Mesh(new PlaneGeometry(W + PAD * 2, H + PAD * 2), new ShadowMaterial({ opacity: 0.22 }));
-        shadow.position.z = -38;
-        shadow.receiveShadow = true;
-        scene.add(shadow);
 
         frame();
         plates();
