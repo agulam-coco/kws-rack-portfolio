@@ -1,9 +1,11 @@
-import { useEffect, useState, type AnchorHTMLAttributes, type ComponentType, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type AnchorHTMLAttributes, type ComponentType, type CSSProperties } from "react";
 import { Link, useParams } from "react-router";
 import { getProject, projects } from "../data/projects";
 import { person } from "../data/site";
 import { loadWriteup } from "../lib/writeups";
 import NotFound from "./NotFound";
+import { usePageFocus } from "../hooks/usePageFocus";
+import { reducedMotion } from "../lib/screen";
 
 // links to other write-ups stay inside the site
 function A({ href = "", ...rest }: AnchorHTMLAttributes<HTMLAnchorElement>) {
@@ -20,6 +22,14 @@ export default function ProjectPage() {
     const project = getProject(slug);
     const load = loadWriteup(slug);
     const [Content, setContent] = useState<Mdx | null>(null);
+    const page = useRef<HTMLElement>(null);
+    usePageFocus(page);
+
+    // if you've asked for less motion, the clips wait for you to press play
+    useEffect(() => {
+        if (!Content || !reducedMotion()) return;
+        page.current?.querySelectorAll("video").forEach((v) => { v.autoplay = false; v.pause(); });
+    }, [Content]);
 
     useEffect(() => {
         window.scrollTo(0, 0);
@@ -53,7 +63,7 @@ export default function ProjectPage() {
     const next = projects[(at + 1) % projects.length];
 
     return (
-        <main className="writeup">
+        <main ref={page} className="writeup" tabIndex={-1}>
             {/* the project's name, so big it runs off the page */}
             <p className="wu-wall" aria-hidden style={{ "--letters": project.wall.length } as CSSProperties}>{project.wall}</p>
 

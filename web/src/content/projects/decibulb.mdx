@@ -2,7 +2,7 @@ The lights in my room are smart bulbs I can control with Alexa, but sometimes I 
 
 So I built a light switch for my desk, except it's a mixer. Slide a fader up and a bulb gets brighter, slide it down and it dims. I also wanted to do it all with stuff I already had lying around.
 
-<video src="/media/projects/decibulb/room-clip.mp4" poster="/media/projects/decibulb/room-clip-poster.webp" autoPlay muted loop playsInline preload="metadata" className="wu-narrow" aria-label="My hand on the R24's faders while the lamp turns the whole wall red, white, green, and pink" />
+<video src="/media/projects/decibulb/room-clip.mp4" poster="/media/projects/decibulb/room-clip-poster.webp" controls autoPlay muted loop playsInline preload="metadata" className="wu-narrow" aria-label="My hand on the R24's faders while the lamp turns the whole wall red, white, green, and pink" />
 
 I already have Raspberry Pis running in [my rack](/projects/server-rack), so the idea was to plug a mixer into one, have the Pi watch the faders and send that to the bulbs.
 
@@ -93,7 +93,7 @@ So I went with Bluetooth. It's completely local and doesn't care about the campu
 
 With a config file saying which bulb is which, `decibulb run` connects to every bulb and listens to the board. I moved fader 1 and the desk lamp followed it.
 
-<video src="/media/projects/decibulb/color-sweep.mp4" poster="/media/projects/decibulb/color-sweep-poster.webp" autoPlay muted loop playsInline preload="metadata" className="wu-narrow" aria-label="Sliding the color fader on the R24 while the lamps change color" />
+<video src="/media/projects/decibulb/color-sweep.mp4" poster="/media/projects/decibulb/color-sweep-poster.webp" controls autoPlay muted loop playsInline preload="metadata" className="wu-narrow" aria-label="Sliding the color fader on the R24 while the lamps change color" />
 
 The first thing I noticed was that the bottom half of the fader felt pointless. At halfway the lamp already looked bright. Eyes notice changes in dim light way more than bright light, so decibulb squares the fader position now. Halfway is 25% power, which looks about halfway.
 

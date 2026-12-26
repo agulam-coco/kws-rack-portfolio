@@ -24,7 +24,7 @@ export default function Panels() {
     );
 }
 
-// only the open panel can be tabbed into (phones show them all)
+// every panel can be tabbed into; focusing one scrolls to it (useScene)
 const props = (id: StageId, open: boolean) => ({
     className: `panel${open ? " is-open" : ""}`,
     "data-panel": id,
@@ -38,6 +38,10 @@ function Shelf({ id, list, open }: { id: StageId; list: Project[]; open: boolean
     // arriving on a shelf picks the project you asked for, or its first
     useEffect(() => {
         if (!open || isNarrow()) return;
+        // tabbed here: stay on the one that has focus, not the first
+        const held = document.activeElement?.closest<HTMLElement>("[data-project], [data-name]")?.dataset;
+        const focused = held?.project ?? held?.name;
+        if (focused && list.some((p) => p.id === focused)) return setActive(focused);
         const asked = takeAsked(list.map((p) => p.id));
         if (asked !== "elsewhere") setActive(asked ?? first);
     }, [open, first, list]);

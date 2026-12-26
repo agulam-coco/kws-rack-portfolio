@@ -19,6 +19,7 @@ const SEAT = 100;      // where a plug's boot starts once it is all the way in
 const BOOT = 34;       // boot length
 const HAIR = 2.2;      // space between bristles
 const N = 36;          // points in a cable
+const RELAX = 60;      // physics steps a new cable takes out of sight, to come to rest
 
 export type V = { x: number; y: number; z: number }; // z comes out of the screen toward you
 type Pt = V & { px: number; py: number; pz: number };
@@ -107,6 +108,11 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean, onFirstFrame
             const x = lerp(c.tip.x, a.x, k), y = lerp(c.tip.y, a.y, k) + Math.sin(k * Math.PI) * 30, z = lerp(c.tip.z, a.z, k);
             c.points.push({ x, y, z, px: x, py: y, pz: z });
         }
+        // Pulling that first guess tight whips the middle of it out past the
+        // brush for a frame. So it happens here, before the cable is ever drawn:
+        // the clock is held, so the plug stays put while the cable comes to rest.
+        for (let n = 0; n < RELAX; n++) step(c);
+        for (const p of c.points) { p.px = p.x; p.py = p.y; p.pz = p.z; }
         cables.push(c);
     }
 
