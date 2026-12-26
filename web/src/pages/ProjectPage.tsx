@@ -85,7 +85,7 @@ export default function ProjectPage() {
             </header>
 
             <article className="wu-body">
-                {load ? (Content ? <Content components={components} /> : null) : <p>I haven't written this one up yet.</p>}
+                {load ? (Content ? <Content components={components} /> : null) : <p>I have not written this one up yet.</p>}
             </article>
 
             <footer className="wu-foot">

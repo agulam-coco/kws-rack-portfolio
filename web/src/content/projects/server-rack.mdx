@@ -2,20 +2,20 @@ This is the rack this whole site is based on. It sits on my desk in my dorm room
 
 ![The finished rack on my desk](/media/projects/server-rack/hero.webp)
 
-I started this in August because I wanted to stop paying for iCloud. My photos were my main thing, and I figured:
+I started this in August because I wanted to stop paying for iCloud. My photos were my main thing, and this is what I figured.
 
-> Why rent storage when I could just own it?
+> I did not need to rent storage when I could just own it.
 
-A friend lent me a few Raspberry Pis and some HATs, so I had somewhere to start. I ordered some hard drives off eBay and started learning as I went: Tailscale, SMB file shares, and a lot of Linux stuff I'd never touched before.
+A friend lent me a few Raspberry Pis and some HATs, so I had somewhere to start. I ordered some hard drives off eBay and started learning as I went, which included Tailscale, SMB file shares, and a lot of Linux stuff I had never touched before.
 
-Before this, my "backup system" was two hard drives sitting in a dock on my desk. Every now and then I'd plug the dock into my laptop and copy stuff over. If I forgot, nothing got backed up.
+Before this, my "backup system" was two hard drives sitting in a dock on my desk. Every now and then I would plug the dock into my laptop and copy stuff over. If I forgot, nothing got backed up.
 
 Then I got the Pis and wired everything up on my desk to test it before building anything nicer. That worked, but it was a mess of cables and loose drives.
 
 <div className="wu-grid wu-grid-2">
   <figure>
     <img src="/media/projects/server-rack/dock.webp" alt="Two hard drives in a dock" />
-    <figcaption>The original setup: a drive dock I plugged in by hand</figcaption>
+    <figcaption>The original setup, which was a drive dock I plugged in by hand</figcaption>
   </figure>
   <figure>
     <img src="/media/projects/server-rack/before.webp" alt="Two Raspberry Pis, a switch and loose hard drives spread across my desk" />
@@ -25,11 +25,11 @@ Then I got the Pis and wired everything up on my desk to test it before building
 
 ## Printed at the Stew
 
-Then I found the [KWS Rack v2](https://makerworld.com/en/models/2139130), a 10 inch homelab rack you can 3D print, designed by Ilan Kushnir. I didn't design any of the rack myself, so all the credit for the design goes to him. I just printed it and put it together.
+Then I found the [KWS Rack v2](https://makerworld.com/en/models/2139130), a 10 inch homelab rack you can 3D print, designed by Ilan Kushnir. I did not design any of the rack myself, so all the credit for the design goes to him. I just printed it and put it together.
 
 I printed all the parts at the [Stew Makerspace](https://www.stew.sites.grinnell.edu) in Grinnell. The rails came out in black and the frame in white.
 
-I'd never really 3D printed anything before this, so huge thanks to Colby at the Stew. He helped me with pretty much everything on the printer side, from infill settings to getting prints to actually come out right, and helped me put the whole thing together. I wouldn't have gotten this far without him 🙏
+I had never 3D printed anything before this, so huge thanks to Colby at the Stew. He helped me with pretty much everything on the printer side, from infill settings to getting prints to come out right, and he also helped me put the whole thing together. I would not have gotten this far without him 🙏
 
 ![The Bambu Lab printer at the Stew](/media/projects/server-rack/printer.webp)
 
@@ -37,7 +37,7 @@ I'd never really 3D printed anything before this, so huge thanks to Colby at the
 
 ![A batch of printed rails](/media/projects/server-rack/rails.webp)
 
-The rails need brass heat set inserts so the screws have something to bite into. I ordered the inserts and nuts off AliExpress and spent a good chunk of time at the Stew melting them in one by one with a soldering iron. It's weirdly satisfying 🔥
+The rails need brass heat set inserts so the screws have something to bite into. I ordered the inserts and nuts off AliExpress and spent a good chunk of time at the Stew melting them in one by one with a soldering iron. It is weirdly satisfying 🔥
 
 <div className="wu-grid wu-grid-2">
   <figure>
@@ -50,7 +50,7 @@ The rails need brass heat set inserts so the screws have something to bite into.
   </figure>
 </div>
 
-It came together over a few weeks. First the frame, then the rails, then the sleds that hold the Pis.
+It came together over a few weeks, starting with the frame, then the rails, and then the sleds that hold the Pis.
 
 <div className="wu-grid wu-grid-2">
   <figure>
@@ -67,12 +67,12 @@ It came together over a few weeks. First the frame, then the rails, then the sle
 
 ## One Pi for the tunnel, one for the drives
 
-Right now there's a network switch up top and a row of Pi sleds under it. Two of the Pis do the real work:
+Right now there is a network switch up top and a row of Pi sleds under it. Two of the Pis do the main work.
 
-- **The tunnel.** This is how I get to everything from anywhere, using Tailscale.
-- **The NAS.** It holds the drives and handles file sharing over SMB, so I can open my files from my laptop like they're local.
+- **The tunnel.** This is how I get to everything from anywhere by using Tailscale.
+- **The NAS.** It holds the drives and handles file sharing over SMB, so I can open my files from my laptop like they are local.
 
-My photos back up with [Immich](https://immich.app). Now everything just backs up on its own to the rack in my room. No more plugging drives in.
+My photos back up with [Immich](https://immich.app). Now everything just backs up on its own to the rack in my room. I do not have to plug drives in anymore.
 
 The switch sits on its own printed shelf, with a honeycomb top so it can breathe.
 
@@ -87,7 +87,7 @@ The switch sits on its own printed shelf, with a honeycomb top so it can breathe
 
 ![The switch and Pi sleds up close](/media/projects/server-rack/switch.webp)
 
-I'm still making it more reliable. The goal is to follow the 3-2-1 rule: 3 copies of my stuff, on 2 different kinds of storage, with 1 somewhere other than my room. Once that's done I can finally cancel iCloud. Soon.
+I am still making it more reliable. The goal is to follow the 3-2-1 rule, which means 3 copies of my stuff on 2 different kinds of storage, with 1 copy somewhere other than my room. Once that is done I can finally cancel iCloud, hopefully soon.
 
 ![The rack today, with a honeycomb lid and the lamp behind it](/media/projects/server-rack/today.webp)
 
