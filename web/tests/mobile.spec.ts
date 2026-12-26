@@ -1,0 +1,62 @@
+import type { Page } from "@playwright/test";
+import { PROJECTS } from "./expected";
+import { expect, open, test } from "./helpers";
+
+const item = (page: Page, id: string) => page.locator(`li[data-name="${id}"]`);
+const top = (page: Page, id: string) => item(page, id).evaluate((el) => Math.round(el.getBoundingClientRect().top));
+
+async function swipe(page: Page, direction: 1 | -1) {
+    const cdp = await page.context().newCDPSession(page);
+    const { width, height } = page.viewportSize()!;
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", y = 0) =>
+        cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: width / 2, y }] });
+    const from = height / 2 + direction * 180;
+    await touch("touchStart", from);
+    for (let i = 1; i <= 9; i++) {
+        await touch("touchMove", from - direction * i * 40);
+        await page.waitForTimeout(16);
+    }
+    await touch("touchEnd");
+    await cdp.detach();
+}
+
+for (const [name, size] of [["small", { width: 375, height: 568 }], ["regular", { width: 390, height: 664 }], ["large", { width: 430, height: 740 }]] as const) {
+    test(`each project fills a ${name} phone screen, with nothing cut off`, async ({ page }) => {
+        await page.setViewportSize(size);
+        await open(page, "/");
+        for (const p of PROJECTS) {
+            const box = await item(page, p.id).evaluate((li) => {
+                const edge = li.getBoundingClientRect();
+                const inside = (s: string) => {
+                    const r = li.querySelector(s)!.getBoundingClientRect();
+                    return r.height > 0 && r.top >= edge.top && r.bottom <= edge.bottom;
+                };
+                return { height: Math.round(edge.height), name: inside("b"), words: inside(".about"), token: inside(".token") };
+            });
+            expect(box, p.name).toEqual({ height: size.height, name: true, words: true, token: true });
+        }
+    });
+}
+
+test("one swipe moves one project, down and back up", async ({ page }) => {
+    await open(page, "/");
+    await item(page, PROJECTS[0].id).evaluate((el) => el.scrollIntoView());
+    const order = [...PROJECTS.slice(1), ...[...PROJECTS].reverse().slice(1)];
+    for (const [i, p] of order.entries()) {
+        await swipe(page, i < PROJECTS.length - 1 ? 1 : -1);
+        await expect.poll(() => top(page, p.id), { message: `should lock on ${p.name}` }).toBe(0);
+    }
+});
+
+test("you can scroll freely through the name and rack to the first project", async ({ page }) => {
+    await open(page, "/");
+    const seen: number[] = [];
+    for (let i = 0; i < 8 && (await top(page, PROJECTS[0].id)) > 0; i++) {
+        await swipe(page, 1);
+        await page.waitForTimeout(1000);
+        seen.push(await page.evaluate(() => scrollY));
+    }
+    expect(seen, "scroll got stuck or jumped back").toEqual([...seen].sort((a, b) => a - b));
+    expect(new Set(seen).size).toBe(seen.length);
+    expect(await top(page, PROJECTS[0].id)).toBe(0);
+});

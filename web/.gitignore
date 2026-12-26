@@ -27,3 +27,6 @@ out
 .env
 
 dist-artifact
+
+test-results
+playwright-report

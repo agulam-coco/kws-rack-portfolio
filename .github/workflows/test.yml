@@ -1,0 +1,39 @@
+name: Test site
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 14 * * 1" # Mondays too: other people's links break without a push
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npx playwright install --with-deps chromium
+      - name: Test the site
+        run: npm run test:site
+      - name: Test links to other sites
+        if: success() || failure()
+        run: npm run test:external
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-report
+          path: web/playwright-report

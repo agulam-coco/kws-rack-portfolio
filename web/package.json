@@ -9,7 +9,10 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "glyphs": "python3 scripts/name-glyphs.py",
-    "build:artifact": "tsc -b && vite build --mode artifact --base ./ --outDir dist-artifact && node scripts/artifact-paths.mjs"
+    "build:artifact": "tsc -b && vite build --mode artifact --base ./ --outDir dist-artifact && node scripts/artifact-paths.mjs",
+    "test": "playwright test",
+    "test:site": "playwright test --project=desktop --project=mobile",
+    "test:external": "playwright test --project=external"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.0",
@@ -23,6 +26,7 @@
   },
   "devDependencies": {
     "@mdx-js/rollup": "^3.1.1",
+    "@playwright/test": "^1.63.0",
     "@types/mdx": "^2.0.14",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",
@@ -30,6 +34,7 @@
     "@types/three": "^0.188.0",
     "@vitejs/plugin-react": "^6.1.2",
     "oxlint": "^1.88.0",
+    "pdfjs-dist": "^6.5.438",
     "playwright": "^1.63.0",
     "typescript": "~6.0.3",
     "vite": "^8.3.4"
