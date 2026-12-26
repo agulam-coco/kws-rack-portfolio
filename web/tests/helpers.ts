@@ -1,13 +1,14 @@
 import { expect, test as base, type APIRequestContext, type Page } from "@playwright/test";
 
 // Every test fails on a script error, a console error or a file that didn't load.
-// The boot screen's 3D scene crawls on a test machine with no graphics chip, so
-// only the boot screen's own tests draw it (threeD: true). The rest of the
-// tests get an empty file in its place, and the boot screen runs without it.
+// The 3D boot screen and rack crawl on a test machine with no graphics chip, so
+// only their own tests draw them (threeD: true). The rest of the tests get an
+// empty file in their place: the boot screen runs without it, and the rack
+// stays flat.
 export const test = base.extend<{ errors: string[]; threeD: boolean }>({
     threeD: [false, { option: true }],
     page: async ({ page, threeD }, provide) => {
-        if (!threeD) await page.route("**/assets/patchbay-*.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+        if (!threeD) await page.route(/\/assets\/(patchbay|rack3d)-.*\.js$/, (r) => r.fulfill({ contentType: "text/javascript", body: "export const patchbay = undefined, rack3d = undefined;" }));
         await provide(page);
     },
     errors: [async ({ page, baseURL }, use) => {

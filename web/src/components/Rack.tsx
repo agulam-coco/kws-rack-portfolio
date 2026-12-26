@@ -5,10 +5,12 @@ import BuildsShelf from "./units/BuildsShelf";
 import BottomPanel from "./units/BottomPanel";
 import RackHandle from "./units/RackHandle";
 import Cables from "./Cables";
+import { useRack3d } from "../hooks/useRack3d";
 
 export default function Rack() {
+    const rack = useRack3d();
     return (
-        <div className="rack">
+        <div ref={rack} className="rack">
             <span className="rack-back" />
             <span className="rail l" /><span className="rail r" />
             <RackHandle side="l" />

@@ -14,6 +14,7 @@ React 19, TypeScript, Vite, GSAP, Lenis, three.js, MDX. Hosted on Vercel.
 
 - The letters are cut from Archivo at its narrowest and widest, and blended in between, so they squeeze without being squashed (`src/lib/nameShape.ts`, `npm run glyphs`).
 - On wide screens, scrolling moves the rack (`src/hooks/useScene.ts`). On phones it's a normal page.
+- The rack is drawn in 3D over the plain one, with matte surfaces copied from my real rack (`src/lib/rack3d`). Links, labels and lights stay in the page, and without WebGL the flat rack shows.
 - After the boot screen, everything you can open on the rack hops at uneven times (`src/lib/hops.ts`).
 - The switch ports work as nav, and a packet runs down the cable to the shelf you picked.
 - The Watch My Tokens screen asks before it changes the lights. Press approve and it does, then opens the write-up.
