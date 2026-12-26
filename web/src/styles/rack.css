@@ -466,6 +466,14 @@
     outline-offset: 2px;
 }
 
+/* a lifted drive still catches the mouse where it used to be, so it doesn't
+   drop and lift again when you're on its bottom edge */
+.project-target.is-active::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 -8px;
+}
+
 @media (hover: hover) {
     .node.is-active { transform: translateY(-8px); }
     .amp.is-active, .pi.is-active { transform: translateY(-4px); }

@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router";
 import type { Project } from "../data/projects";
-import { setActive, useActive } from "../lib/active";
+import { pointAt, setActive, stopPointing, useActive } from "../lib/active";
 import { cameraState } from "../lib/cameraState";
 
 // A piece of hardware that is also a link. Pointing at it lights up the
@@ -18,8 +18,12 @@ export default function ProjectTarget({ project, className, children }: {
             className={`${className} project-target${active ? " is-active" : ""}`}
             style={{ "--accent": project.color } as CSSProperties}
             aria-label={project.name}
-            onPointerEnter={() => setActive(project.id)}
-            onPointerLeave={() => { if (cameraState.stage === 0) setActive(null); }}
+            onPointerMove={(e) => {
+                if (e.pointerType !== "mouse") return;
+                const r = e.currentTarget.getBoundingClientRect();
+                pointAt(project.id, (e.clientX - r.left) / r.width); // drives sit side by side
+            }}
+            onPointerLeave={() => { stopPointing(); if (cameraState.stage === 0) setActive(null); }}
             onFocus={() => setActive(project.id)}
         >
             {children}

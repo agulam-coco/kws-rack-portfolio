@@ -13,3 +13,28 @@ export function setActive(id: string | null) {
 export const getActive = () => current;
 export const onActive = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
 export const useActive = () => useSyncExternalStore(onActive, getActive);
+
+// ---------- pointing with a mouse ----------
+// The one you're on stays locked until you clearly move to another: the mouse
+// has to be in the middle 60% of it and rest there for a moment. The edges
+// never switch, so two neighbors can't fight, and you can cross a name on the
+// way up to a token without losing it.
+const EDGE = 0.2;   // how much of each side doesn't count
+const REST = 90;    // ms
+
+let waiting: string | null = null;
+let timer = 0;
+
+export function stopPointing() {
+    window.clearTimeout(timer);
+    waiting = null;
+}
+
+// along: 0 at one edge of the target, 1 at the other
+export function pointAt(id: string, along: number) {
+    if (id === current || along < EDGE || along > 1 - EDGE) return stopPointing();
+    if (waiting === id) return;
+    stopPointing();
+    waiting = id;
+    timer = window.setTimeout(() => { waiting = null; setActive(id); }, REST);
+}
