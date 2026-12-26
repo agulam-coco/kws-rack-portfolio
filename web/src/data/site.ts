@@ -1,6 +1,6 @@
 export const person = {
     name: "Jason Chigabatia",
-    bio: "Jason Chigabatia studies CS and linguistics at Grinnell and likes mixing software with hardware.",
+    bio: "I particularly enjoy building things that have both a software and a hardware component.",
     email: "chigabat@grinnell.edu",
     linkedin: "https://linkedin.com/in/jason-chigabatia",
     github: "https://github.com/agulam-coco",
