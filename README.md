@@ -8,7 +8,7 @@ My portfolio site. My name fills the page, and my server rack pushes through the
 
 ## Stack
 
-React 19, TypeScript, Vite, GSAP, Lenis, MDX. Hosted on Vercel.
+React 19, TypeScript, Vite, GSAP, Lenis, three.js, MDX. Hosted on Vercel.
 
 ## How it works
 
@@ -16,6 +16,7 @@ React 19, TypeScript, Vite, GSAP, Lenis, MDX. Hosted on Vercel.
 - On wide screens, scrolling moves the rack (`src/hooks/useScene.ts`). On phones it's a normal page.
 - The switch ports work as nav, and a packet runs down the cable to the shelf you picked.
 - The mixer's faders change the light, the way [decibulb](https://github.com/agulam-coco/decibulb) does in my room (`src/lib/lights.ts`).
+- Each project has a spinning 3D token, colored by the light that is on and shaded with printed dots (`src/lib/tokens`).
 - Each project has a write-up in `web/src/content/projects/*.mdx`.
 
 ## Run it

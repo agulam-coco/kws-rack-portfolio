@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { builds, nodes, type Project } from "../data/projects";
 import { experience, person, stages, type StageId } from "../data/site";
+import Token from "./Token";
 import { setActive, useActive } from "../lib/active";
 import { cameraState, onStageChange } from "../lib/cameraState";
 import { isNarrow } from "../lib/screen";
 
-// The words beside the rack: big names, and one picture and one line for the
+// The words beside the rack: big names, and one spinning token and one line for the
 // one you're pointing at. On phones it all just sits under the rack.
 export default function Panels() {
     const [stage, setStage] = useState(cameraState.stage);
@@ -49,7 +50,7 @@ function Shelf({ id, list, open }: { id: StageId; list: Project[]; open: boolean
                         >
                             <b>{p.name}</b>
                             <span className="peek">
-                                <img src={p.photo} alt="" loading="lazy" />
+                                <Token id={p.id} shown={open && p.id === shown} />
                                 <span>{p.summary}</span>
                             </span>
                         </Link>

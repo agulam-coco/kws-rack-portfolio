@@ -22,6 +22,8 @@ The part I cared about most was sending stuff *back*. Most dashboards only show 
 
 That middle panel isn't a camera. It's a copy of the ESP32's screen that the bridge redraws in Python from data it already has, so Foxglove shows what the device shows without sending any pixels.
 
+![Holding the board up next to its copy in Foxglove, both showing 5 networks](/media/projects/wifidar/twins.webp)
+
 ## I built a fake board first
 
 The first thing I wrote was a fake ESP32 in Python that sends the exact same lines the real one would. That let me build the whole laptop side first. When the real board was ready, I swapped one line and it mostly just worked.
