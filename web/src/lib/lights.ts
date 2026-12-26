@@ -6,8 +6,8 @@ import { useSyncExternalStore } from "react";
 // field: the page. ink: everything on it. led: the dot display on the rack.
 // paper and pop: the other two colors on the spinning tokens (lib/tokens). deep: ink for the white write-ups.
 export const lights = [
-    { id: "blue", field: "#9fc2ea", ink: "#10233f", paper: "#eef5ff", pop: "#ff7a59", led: "#9fc2ea", deep: "#10233f" },
     { id: "pink", field: "#f7a8c4", ink: "#5b0f1c", paper: "#fff0f5", pop: "#ef3f3a", led: "#f7a8c4", deep: "#5b0f1c" },
+    { id: "blue", field: "#9fc2ea", ink: "#10233f", paper: "#eef5ff", pop: "#ff7a59", led: "#9fc2ea", deep: "#10233f" },
     { id: "yellow", field: "#f6c21c", ink: "#17130a", paper: "#fff6d6", pop: "#e8482c", led: "#f6c21c", deep: "#17130a" },
     { id: "green", field: "#1f6a3f", ink: "#f6d3e0", paper: "#0b3320", pop: "#f6c21c", led: "#58d68a", deep: "#12402a" },
     { id: "off", field: "#26101f", ink: "#f2a9c6", paper: "#12060e", pop: "#8d6bff", led: "#f2a9c6", deep: "#26101f" },
@@ -53,4 +53,5 @@ export function mixLights(a: number, b: number, amount: number) {
 export const startLight = apply;
 
 const subscribe = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
+export const currentLight = () => current;
 export const useLight = () => useSyncExternalStore(subscribe, () => current);

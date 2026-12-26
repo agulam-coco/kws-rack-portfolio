@@ -10,12 +10,19 @@ import { drawing, font, MARK, MARK2, paint, picture, type Role } from "./ink";
 // Each one is modeled on the real thing and faces the camera at angle 0.
 // update() gets the time and `e`, which goes from 0 to 1 while you hover.
 
+export type AskMode = "idle" | "over" | "on" | "off"; // on and off: blinking after you approve
+
 export type Model = {
     scene: Scene;
     lean: Group; // tilted toward the camera
     spin: Group; // turned by the engine
     update: (t: number, e: number) => void;
     dispose: () => void;
+    ask?: { // only the one with a screen: a question with a button you can press
+        glass: Mesh;
+        onButton: (u: number, v: number) => boolean;
+        show: (light: string, mode: AskMode) => void;
+    };
     fit: [across: number, up: number]; // half the room it needs, hover move included
 };
 
@@ -59,14 +66,26 @@ function watch(): Model {
         font(c, 54, 650); c.fillText("tokens 20%", 256, 284);
         c.fillStyle = MARK2; font(c, 54, 750); c.fillText("$1.56 today", 256, 350);
     });
-    const ask = drawing(512, 512, (c) => {
-        ring(c, MARK2, 0, Math.PI * 2, 24);
+    // what it asks while you hover. Redrawn whenever the question or the button changes.
+    const BUTTON = { x: 136, y: 312, w: 240, h: 88 };
+    const drawAsk = (c: CanvasRenderingContext2D, light: string, mode: AskMode) => {
+        const done = mode === "on" || mode === "off";
+        c.fillStyle = mode === "on" ? MARK2 : "#000"; // the whole screen flashes when you approve
+        c.fillRect(0, 0, 512, 512);
+        ring(c, mode === "on" ? "#000" : MARK2, 0, Math.PI * 2, mode === "over" ? 34 : 24);
         c.fillStyle = MARK;
-        font(c, 72); c.fillText("APPROVE?", 256, 192);
-        font(c, 54, 600); c.fillText("git push", 256, 262);
-        c.fillStyle = MARK2; c.beginPath(); c.roundRect(136, 312, 240, 88, 44); c.fill();
-        c.fillStyle = "#00f"; font(c, 52, 750); c.fillText("approve", 256, 356);
-    });
+        font(c, done ? 74 : 72); c.fillText(done ? "APPROVED" : "APPROVE?", 256, done ? 226 : 192);
+        font(c, 54, 600); c.fillText(`lights: ${light}`, 256, done ? 304 : 268);
+        if (done) return;
+        const grow = mode === "over" ? 12 : 0;
+        c.fillStyle = mode === "over" ? MARK : MARK2;
+        c.beginPath();
+        c.roundRect(BUTTON.x - grow, BUTTON.y - grow / 2, BUTTON.w + grow * 2, BUTTON.h + grow, 60);
+        c.fill();
+        c.fillStyle = "#000"; font(c, mode === "over" ? 58 : 52, 750); c.fillText("approve", 256, 356);
+    };
+    const ask = drawing(512, 512, (c) => drawAsk(c, "blue", "idle"));
+    let drawn = "";
     const under = drawing(512, 512, (c) => {
         c.fillStyle = MARK;
         for (let i = 0; i < 9; i++) for (const x of [118, 394]) { c.beginPath(); c.arc(x, 136 + i * 30, 9, 0, 7); c.fill(); }
@@ -76,7 +95,8 @@ function watch(): Model {
     const edge = [[0, -0.19], [0.88, -0.19], [0.97, -0.14], [1.01, -0.04], [1.01, 0.05], [0.97, 0.15], [0.9, 0.19], [0.87, 0.15], [0, 0.15]];
     s.add(new LatheGeometry(edge.map(([x, y]) => new Vector2(x, y)), 72).rotateX(Math.PI / 2), "ink");
     const screen = paint("paper", { map: idle, lit: 0 });
-    s.add(new CircleGeometry(0.865, 64), screen, [0, 0, 0.16]);
+    const glass = s.add(new CircleGeometry(0.865, 64), screen, [0, 0, 0.16]);
+    let steady = 0; // stops nodding while you aim at the button
     s.add(new CircleGeometry(0.8, 48).rotateY(Math.PI), paint("ink", { map: under, mark: "paper" }), [0, 0, -0.195]);
     s.add(box(0.3, 0.12, 0.13), "pop", [0, -1.03, 0]);
     s.add(box(0.36, 0.3, 0.19, 0.06), "paper", [0, -1.22, 0]);
@@ -88,7 +108,21 @@ function watch(): Model {
         update: (t, e) => {
             const u = screen.uniforms;
             u.uMap.value = e > 0.5 ? ask : idle;
-            s.lean.rotation.x = -0.08 + Math.sin(t * 5) * 0.05 * e; // nudges you for an answer
+            s.lean.rotation.x = -0.08 + Math.sin(t * 5) * 0.05 * e * (1 - steady); // nudges you for an answer
+        },
+        ask: {
+            glass,
+            onButton: (u, v) => {
+                const x = u * 512, y = (1 - v) * 512, slack = 14;
+                return x > BUTTON.x - slack && x < BUTTON.x + BUTTON.w + slack && y > BUTTON.y - slack && y < BUTTON.y + BUTTON.h + slack;
+            },
+            show: (light, mode) => {
+                steady += ((mode === "idle" ? 0 : 1) - steady) * 0.25;
+                if (drawn === light + mode) return;
+                drawn = light + mode;
+                drawAsk((ask.image as HTMLCanvasElement).getContext("2d")!, light, mode);
+                ask.needsUpdate = true;
+            },
         },
         dispose: () => { s.dispose(); idle.dispose(); ask.dispose(); under.dispose(); },
     };

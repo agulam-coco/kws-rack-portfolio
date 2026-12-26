@@ -16,6 +16,7 @@ React 19, TypeScript, Vite, GSAP, Lenis, three.js, MDX. Hosted on Vercel.
 - On wide screens, scrolling moves the rack (`src/hooks/useScene.ts`). On phones it's a normal page.
 - After the boot screen, everything you can open on the rack hops at uneven times (`src/lib/hops.ts`).
 - The switch ports work as nav, and a packet runs down the cable to the shelf you picked.
+- The Watch My Tokens screen asks before it changes the lights. Press approve and it does, then opens the write-up.
 - The mixer's faders change the light, the way [decibulb](https://github.com/agulam-coco/decibulb) does in my room (`src/lib/lights.ts`).
 - Each project has a spinning 3D token, colored by the light that is on and shaded with printed dots (`src/lib/tokens`).
 - Each project has a write-up in `web/src/content/projects/*.mdx`.
