@@ -57,12 +57,14 @@
   <link rel="preload" as="image" href="/boot-bay.webp" fetchpriority="high" />
   <style>
     .boot-wait { position: fixed; inset: 0; z-index: 101; pointer-events: none; --u: calc(min(95vw, 760px) / 400); }
+    .boot-wait.is-done { transform: translateY(-100%); transition: transform .7s cubic-bezier(.7, 0, .2, 1); }
     .boot-wait img { position: absolute; left: 50%; top: 47%; width: calc(var(--u) * 440); max-width: none; height: calc(var(--u) * 300); transform: translate(-50%, -50%); }
   </style>
 </head>
 
 <body>
-  <div id="root"><div class="boot-wait" aria-hidden="true"><img src="/boot-bay.webp" alt="" /></div></div>
+  <div id="root"></div>
+  <div class="boot-wait" aria-hidden="true"><img src="/boot-bay.webp" alt="" /></div>
   <script>
     // only the home page boots; and it waits on the light you picked last time
     (function () {

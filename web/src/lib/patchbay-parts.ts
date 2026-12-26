@@ -44,6 +44,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
     Object.assign(sun.shadow.camera, { left: -280, right: 280, top: 220, bottom: -220, near: 50, far: 1000 });
     sun.shadow.radius = 4;
     sun.shadow.bias = -0.0008;
+    sun.shadow.normalBias = 0.6; // no shimmer on faces the light only grazes
     scene.add(sun);
 
     const style = getComputedStyle(document.documentElement);
@@ -91,8 +92,13 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
         material, new Vector3(0, 0, front - depth - bevel),
     );
 
-    // below the brush panel there's a rack, as it were: nothing shows under it
-    for (const m of [rubber, gold, clear]) Object.assign(m, { clippingPlanes: [new Plane(new Vector3(0, 1, 0), 258 - 145)], clipShadows: true });
+    // A cable doesn't exist until it has come through the brush: everything behind
+    // this plane is left out. It leans back going up, clear of the plugs in the jacks.
+    const lean = new Vector3(0, 0.15, 1), slot = at(200, SLOT + 4, -4);
+    const hidden = new Plane().setFromNormalAndCoplanarPoint(lean.normalize(), slot);
+    // and nothing hangs out below the slot, where a fat boot would poke through the panel
+    const under = new Plane(new Vector3(0, 1, 0), -at(200, SLOT + 9).y);
+    for (const m of [rubber, gold, clear]) Object.assign(m, { clippingPlanes: [hidden, under], clipShadows: true });
 
     // ---------- the switch ----------
     const face = rect(new Shape(), 5, 29, 390, 114, 7);
@@ -234,6 +240,12 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
 
     const made = new Map<Cable, { plug: Group; tube: Mesh }>();
 
+    // get the cables' shaders ready now, so the first one doesn't stall the page
+    const spare = [plug(rubber), tube(rubber, 0)];
+    renderer.compile(scene, camera);
+    scene.remove(...spare);
+    spare[1].traverse((o) => { if (o instanceof Mesh) o.geometry.dispose(); });
+
     // ---------- bristles ----------
     const fiber = new CylinderGeometry(0.35, 0.85, 1, 5).translate(0, 0.5, 0); // grows from its root
     let brush: InstancedMesh | null = null;
@@ -264,17 +276,10 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
 
     // ---------- the frame ----------
     const dir = new Vector3();
-    let light = false;
     return {
-        /** For machines that can't keep up: no shadows, one pixel per point. */
-        lighten() {
-            light = true;
-            sun.castShadow = false;
-            this.resize();
-        },
         resize() {
             const w = canvas.clientWidth, h = canvas.clientHeight;
-            renderer.setPixelRatio(light ? 1 : Math.min(2, window.devicePixelRatio || 1));
+            renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
             renderer.setSize(w, h, false);
             const unit = Math.min(w * 0.95, 760) / 400; // screen pixels per drawing unit
             camera.fov = (2 * Math.atan(h / unit / 2 / FAR) * 180) / Math.PI;

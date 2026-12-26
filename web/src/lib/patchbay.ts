@@ -29,11 +29,10 @@ const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
+export function patchbay(canvas: HTMLCanvasElement, still: boolean, onFirstFrame: () => void) {
     const view = bay(canvas, still);
     const cables: Cable[] = [];
     let time = 0, last = 0, owed = 0, frame = 0;
-    let frames = 0, spent = 0; // how fast this machine draws
 
     // ---------- physics ----------
     // where a cable comes through the brush, a little to one side of its port
@@ -245,11 +244,6 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
         const gap = last ? now - last : 0;
         owed = Math.min(0.1, owed + gap / 1000);
         last = now;
-        // if the first few frames crawl, draw a plainer scene
-        if (gap && ++frames >= 2 && frames <= 7) {
-            spent += gap;
-            if (frames === 7 && spent / 6 > 55) view.lighten();
-        }
         while (owed >= STEP) {
             owed -= STEP;
             time += STEP;
@@ -257,12 +251,14 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
             sway();
         }
         draw();
+        // in the same frame the 3D first shows, so the still picture never doubles it
+        onFirstFrame();
+        onFirstFrame = () => { };
         frame = requestAnimationFrame(tick);
     };
 
     const resize = () => view.resize();
     resize();
-    draw(); // the empty switch, straight away: it takes over from the still picture
     window.addEventListener("resize", resize);
     frame = requestAnimationFrame(tick);
 

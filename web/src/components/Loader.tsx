@@ -11,6 +11,8 @@ const STEP_MS = 320;  // between cables, so even a cached load shows each one
 const HOLD_MS = 1800; // the last cable arrives, lights up and settles before it leaves
 const LONGEST_MS = 12_000; // never hold the page longer than this
 
+const picture = () => document.querySelector(".boot-wait");
+
 export default function Loader() {
     const [skip] = useState(isBooted);
     const [still] = useState(reducedMotion);
@@ -19,7 +21,6 @@ export default function Loader() {
     const [plugged, setPlugged] = useState(0);
     const [gone, setGone] = useState(false);
     const [drawn, setDrawn] = useState(false); // the 3D scene is up (or can't be)
-    const [live, setLive] = useState(false);   // it is, so the still picture can go
     const canvas = useRef<HTMLCanvasElement>(null);
     const bay = useRef<ReturnType<typeof patchbay> | null>(null);
     // the last port waits until everything has loaded
@@ -36,14 +37,20 @@ export default function Loader() {
         if (skip) return;
         let alive = true;
         // the 3D code is its own download, like the tokens'
-        import("../lib/patchbay")
-            .then((m) => { if (alive) { bay.current = m.patchbay(canvas.current!, still); setLive(true); } })
+        // (the port numbers are painted once, so their font has to be in first)
+        Promise.all([import("../lib/patchbay"), document.fonts.load('600 40px "Archivo Variable"').catch(() => { })])
+            .then(([m]) => { if (alive) bay.current = m.patchbay(canvas.current!, still, () => picture()?.remove()); })
             .catch(() => { /* no WebGL, or offline: the site still opens */ })
             .finally(() => { if (alive) setDrawn(true); });
         return () => { alive = false; bay.current?.stop(); bay.current = null; };
     }, [skip, still]);
 
     useEffect(() => { bay.current?.plug(plugged); }, [plugged, drawn]);
+
+    // leaving the page part way takes index.html's still picture with it
+    useEffect(() => () => { if (location.pathname !== "/") picture()?.remove(); }, []);
+    // without 3D the picture is still up, and leaves with the rest
+    useEffect(() => { if (gone) picture()?.classList.add("is-done"); }, [gone]);
 
     // stop drawing once it's off the page
     useEffect(() => {
@@ -76,12 +83,6 @@ export default function Loader() {
     return (
         <div className={`loader${gone ? " is-done" : ""}`} role="status" aria-label="Loading" data-plugged={plugged}>
             <canvas ref={canvas} className="bl" aria-hidden />
-            {/* the same picture and styles as index.html shows before any code has arrived */}
-            {!live && (
-                <div className="boot-wait" aria-hidden>
-                    <img src="/boot-bay.webp" alt="" />
-                </div>
-            )}
         </div>
     );
 }
