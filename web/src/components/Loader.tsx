@@ -7,7 +7,7 @@ import { reducedMotion } from "../lib/screen";
 // below, one port at a time from left to right. Each one's lights come on once
 // it has clicked in.
 const STEP_MS = 300;  // between cables, so even a cached load shows each one
-const HOLD_MS = 1400; // the last cable arrives, lights up and settles before the fade
+const HOLD_MS = 1800; // the last cable arrives, lights up and settles before the fade
 
 export default function Loader() {
     const [skip] = useState(isBooted);

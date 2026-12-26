@@ -1,12 +1,13 @@
 // The boot screen's picture: a switch seen head on, and patch cables with a bit
-// of real weight to them. Each cable is a rope of points (Verlet integration):
-// gravity pulls on it, it resists sharp bends, and it swings and settles after
-// its plug clicks in. Everything is drawn on one canvas.
+// of real weight to them. Each cable comes out from under the switch toward you,
+// loops round and up, and plugs in. It is a rope of points in 3D (Verlet
+// integration): gravity pulls on it, it resists sharp bends, and it swings and
+// settles after the click. Things nearer to you are drawn bigger. One canvas.
 
 export const PORTS = 8;
 
-const TRAVEL = 0.62;   // s a plug takes to reach its port
-const N = 34;          // points in a cable
+const TRAVEL = 1.05;   // s a plug takes to loop round into its port
+const N = 36;          // points in a cable
 const STEP = 1 / 120;  // s of physics at a time
 const GRAVITY = 1500;
 
@@ -15,13 +16,14 @@ const PORT_X = (i: number) => 46 + i * 44;
 const PORT_TOP = 76, PORT_H = 34;
 const SEAT = 98;       // where a plug's boot starts once it is all the way in
 const BOOT = 34;       // boot length
-const CORD = 12;       // cable width
+const CORD = 11;       // cable width
+const EYE = 430;       // how far away you are: smaller makes near things grow more
+const UNDER = 144;     // bottom edge of the switch
 
-type Pt = { x: number; y: number; px: number; py: number };
-type Cable = { i: number; at: number; points: Pt[]; seg: number; clicked: number; tip: { x: number; y: number }; lean: number };
-
+type V = { x: number; y: number; z: number }; // z comes out of the screen toward you
+type Pt = V & { px: number; py: number; pz: number };
+type Cable = { i: number; at: number; points: Pt[]; seg: number; clicked: number; tip: V; dir: V; lean: number };
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
-const ease = (t: number) => 1 - (1 - t) ** 3;
 const smooth = (t: number) => t * t * (3 - 2 * t);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -32,6 +34,11 @@ const rgb = (hex: string): RGB => {
 };
 const mix = (a: RGB, b: RGB, t: number): RGB => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 const css = (c: RGB, alpha = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${alpha})`;
+const depth = (z: number) => EYE / (EYE - z);
+const project = (q: V) => {
+    const s = depth(q.z);
+    return { x: 200 + (q.x - 200) * s, y: 90 + (q.y - 90) * s, s };
+};
 const WHITE: RGB = [255, 255, 255], BLACK: RGB = [0, 0, 0];
 
 export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
@@ -42,7 +49,7 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
     const jacket = mix(field, ink, 0.42); // cables are a deeper shade of the page
 
     const cables: Cable[] = [];
-    let W = 0, H = 0, u = 1, ox = 0, oy = 0, floor = 0;
+    let W = 0, H = 0, u = 1, ox = 0, oy = 0, px = 1; // px: screen pixels per drawing unit
     let time = 0, last = 0, owed = 0, frame = 0;
 
     const resize = () => {
@@ -55,84 +62,142 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
         u = Math.min(W * 0.95, 760) / 400;
         ox = (W - 400 * u) / 2;
         oy = H * 0.44 - 86 * u;
-        floor = (H - oy) / u; // bottom of the screen, in drawing units
+        px = dpr * u;
         ctx.setTransform(dpr * u, 0, 0, dpr * u, dpr * ox, dpr * oy);
-        // a new size moves the floor: hang the cables again
+        // a new size: hang the cables again
         if (cables.length && before !== u) cables.splice(0).forEach((c) => { add(c.i); settle(cables[cables.length - 1]); });
     };
 
     // ---------- physics ----------
-    // the tail stays off the bottom of the screen, a little toward the middle
-    const anchor = (c: Cable) => {
-        const x = PORT_X(c.i);
-        return { x: 200 + (x - 200) * 0.22 + c.lean * 10, y: floor + 90 };
+    // the far end stays tucked behind the switch, out of sight
+    const anchor = (c: Cable): V => ({ x: PORT_X(c.i) + c.lean * 20, y: UNDER - 18, z: -30 });
+
+    // the loop a plug flies: out from under the switch, toward you, round and up
+    const route = (c: Cable): V[] => {
+        const x = PORT_X(c.i), l = c.lean;
+        return [
+            { x, y: UNDER - 6, z: -34 },
+            { x: x + l * 8, y: 204, z: 34 },
+            { x: x + l * 26, y: 228, z: 96 },
+            { x: x + l * 34, y: 184, z: 124 },
+            { x: x + l * 18, y: 146, z: 80 },
+            { x, y: 156, z: 18 },
+            { x, y: SEAT, z: 0 },
+        ];
     };
 
-    // where the plug is: up from below on a curve, the last stretch straight in
-    const tipAt = (c: Cable, t: number) => {
-        const x = PORT_X(c.i), from = { x: x + c.lean * 70, y: floor + 30 };
-        const under = SEAT + 62;
-        if (t < 0.72) {
-            const k = smooth(t / 0.72);
-            return { x: lerp(from.x, x, ease(k)), y: lerp(from.y, under, k) };
-        }
-        const k = (t - 0.72) / 0.28;
-        return { x, y: lerp(under, SEAT, k * k) }; // speeds up into the click
+    // a smooth curve through the route (Catmull-Rom), t from 0 to 1
+    const tipAt = (c: Cable, t: number): V => {
+        const r = route(c), last = r.length - 1;
+        const f = clamp(t) * last, i = Math.min(last - 1, Math.floor(f)), k = f - i;
+        const a = r[Math.max(0, i - 1)], b = r[i], d = r[i + 1], e = r[Math.min(last, i + 2)];
+        const at = (p: number, q: number, v: number, w: number) =>
+            0.5 * (2 * q + (v - p) * k + (2 * p - 5 * q + 4 * v - w) * k * k + (3 * q - p - 3 * v + w) * k * k * k);
+        return { x: at(a.x, b.x, d.x, e.x), y: at(a.y, b.y, d.y, e.y), z: at(a.z, b.z, d.z, e.z) };
+    };
+
+    // which way the plug points: along its flight, then straight up into the jack
+    const heading = (c: Cable, t: number): V => {
+        const a = tipAt(c, t - 0.02), b = tipAt(c, t + 0.02);
+        const up = smooth(clamp((t - 0.74) / 0.16));
+        const d = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z };
+        const n = Math.hypot(d.x, d.y, d.z) || 1;
+        const h = { x: lerp(d.x / n, 0, up), y: lerp(d.y / n, -1, up), z: lerp(d.z / n, 0, up) };
+        const m = Math.hypot(h.x, h.y, h.z) || 1;
+        return { x: h.x / m, y: h.y / m, z: h.z / m };
+    };
+
+    // flight time: a steady swing round, then a push that speeds up into the click
+    const flown = (t: number) => (t < 0.8 ? 0.833 * smooth(t / 0.8) * 0.5 + 0.833 * (t / 0.8) * 0.5 : 0.833 + 0.167 * ((t - 0.8) / 0.2) ** 2);
+
+    // the neat loop a cable wants to hang in: down from the boot, out toward you, back under
+    const coil = (c: Cable, from: V) => {
+        const a = anchor(c), x = PORT_X(c.i), l = c.lean;
+        const b = { x: x + l * 6, y: 232, z: 74 }, d = { x: x + l * 50, y: 262, z: 112 };
+        return (k: number): V => {
+            const w = [(1 - k) ** 3, 3 * k * (1 - k) ** 2, 3 * k * k * (1 - k), k ** 3];
+            return {
+                x: w[0] * from.x + w[1] * b.x + w[2] * d.x + w[3] * a.x,
+                y: w[0] * from.y + w[1] * b.y + w[2] * d.y + w[3] * a.y,
+                z: w[0] * from.z + w[1] * b.z + w[2] * d.z + w[3] * a.z,
+            };
+        };
     };
 
     function add(i: number) {
-        const lean = (i < PORTS / 2 ? -1 : 1) * (0.45 + ((i * 37) % 10) / 16);
-        const c: Cable = { i, at: time, points: [], seg: 1, clicked: 0, tip: { x: 0, y: 0 }, lean };
+        const lean = 0.9 + ((i * 37) % 10) / 50; // all bend the same way, so they lie side by side
+        const c: Cable = { i, at: time, points: [], seg: 1, clicked: 0, tip: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: 1, z: 0 }, lean };
         c.tip = tipAt(c, 0);
+        c.dir = heading(c, 0);
         const a = anchor(c);
         for (let n = 0; n < N; n++) {
             const k = n / (N - 1);
-            const x = lerp(c.tip.x, a.x, k) + Math.sin(k * Math.PI) * lean * 24;
-            const y = lerp(c.tip.y + BOOT, a.y, k);
-            c.points.push({ x, y, px: x, py: y });
+            const x = lerp(c.tip.x, a.x, k), y = lerp(c.tip.y, a.y, k) + Math.sin(k * Math.PI) * 30, z = lerp(c.tip.z, a.z, k);
+            c.points.push({ x, y, z, px: x, py: y, pz: z });
         }
         cables.push(c);
     }
 
     function step(c: Cable) {
-        const t = clamp((time - c.at) / TRAVEL);
+        const t = flown(clamp((time - c.at) / TRAVEL));
         c.tip = tipAt(c, t);
-        const a = anchor(c), p = c.points;
-        const head = { x: c.tip.x, y: c.tip.y + BOOT - 2 };
-        // cable pays out as the plug rises, with slack left over to make the bend
-        const slack = lerp(1.015, 1.065, smooth(t));
-        c.seg = (Math.hypot(a.x - head.x, a.y - head.y) * slack) / (N - 1);
+        c.dir = heading(c, t);
+        const a = anchor(c), p = c.points, d = c.dir;
+        const end = { x: c.tip.x - d.x * (BOOT - 2), y: c.tip.y - d.y * (BOOT - 2), z: c.tip.z - d.z * (BOOT - 2) };
+        // cable pays out from under the switch as the plug flies, until it is as long as its loop
+        const shape = coil(c, end);
+        let loop = 0;
+        for (let n = 1, q = shape(0); n <= 16; n++) {
+            const r = shape(n / 16);
+            loop += Math.hypot(r.x - q.x, r.y - q.y, r.z - q.z);
+            q = r;
+        }
+        const length = lerp(46, loop, smooth(clamp(t * 1.15)));
+        c.seg = Math.max(length, Math.hypot(a.x - end.x, a.y - end.y, a.z - end.z)) / (N - 1);
+        const memory = 0.002 + 0.012 * smooth(clamp((t - 0.55) / 0.45));
 
         for (let n = 2; n < N - 1; n++) {
-            const q = p[n];
-            const vx = (q.x - q.px) * 0.982, vy = (q.y - q.py) * 0.982;
-            q.px = q.x; q.py = q.y;
+            const q = p[n], k = n / (N - 1);
+            const vx = (q.x - q.px) * 0.975, vy = (q.y - q.py) * 0.975, vz = (q.z - q.pz) * 0.975;
+            q.px = q.x; q.py = q.y; q.pz = q.z;
             q.x += vx;
             q.y += vy + GRAVITY * STEP * STEP;
+            q.z += vz;
+            // the cable remembers its coil
+            const to = shape(k);
+            q.x += (to.x - q.x) * memory;
+            q.y += (to.y - q.y) * memory;
+            q.z += (to.z - q.z) * memory;
         }
-        if (t === 1 && !c.clicked) {
+        if (t > 0.999 && !c.clicked) {
             c.clicked = time;
             // the jolt of the click runs down the cable
-            for (let n = 3; n < N / 2; n++) p[n].px -= c.lean * 1.7 * Math.sin((n / (N / 2)) * Math.PI);
+            for (let n = 3; n < N / 2; n++) {
+                const jolt = Math.sin((n / (N / 2)) * Math.PI);
+                p[n].px -= c.lean * 0.9 * jolt;
+                p[n].pz -= 2.2 * jolt;
+            }
         }
         // the first two points are held, so the cable leaves the boot straight
         const pin = () => {
-            p[0].x = head.x; p[0].y = head.y;
-            p[1].x = head.x; p[1].y = head.y + c.seg;
-            p[N - 1].x = a.x; p[N - 1].y = a.y;
+            Object.assign(p[0], end);
+            p[1].x = end.x - d.x * c.seg; p[1].y = end.y - d.y * c.seg; p[1].z = end.z - d.z * c.seg;
+            Object.assign(p[N - 1], a);
         };
         const keep = (i: number, j: number, rest: number, stiff: number) => {
             const q = p[i], r = p[j];
-            const dx = r.x - q.x, dy = r.y - q.y, d = Math.hypot(dx, dy) || 1;
-            const f = ((d - rest) / d) * 0.5 * stiff;
-            q.x += dx * f; q.y += dy * f;
-            r.x -= dx * f; r.y -= dy * f;
+            const dx = r.x - q.x, dy = r.y - q.y, dz = r.z - q.z, dist = Math.hypot(dx, dy, dz) || 1;
+            const f = ((dist - rest) / dist) * 0.5 * stiff;
+            q.x += dx * f; q.y += dy * f; q.z += dz * f;
+            r.x -= dx * f; r.y -= dy * f; r.z -= dz * f;
         };
         for (let pass = 0; pass < 14; pass++) {
             pin();
             for (let n = 0; n < N - 1; n++) keep(n, n + 1, c.seg, 1);
             for (let n = 0; n < N - 2; n++) keep(n, n + 2, c.seg * 2, 0.45); // stiffness
-            for (let n = 0; n < N - 6; n += 2) keep(n, n + 6, c.seg * 6, 0.09);
+            for (let n = 0; n < N - 6; n += 2) keep(n, n + 6, c.seg * 5.8, 0.035);
+            // it can't pass through the face of the switch
+            if (c.tip.z >= 0) for (let n = 2; n < N - 7; n++) if (p[n].y < UNDER + 4 && p[n].z < 4) p[n].z = 4;
         }
         pin();
     }
@@ -140,7 +205,7 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
     const settle = (c: Cable) => {
         c.at = time - TRAVEL;
         c.clicked = time - 5;
-        for (let n = 0; n < 240; n++) step(c);
+        for (let n = 0; n < 420; n++) step(c);
     };
 
     // ---------- drawing ----------
@@ -162,7 +227,7 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
     };
     // shadows are set in screen pixels, not drawing units
     const shade = (blur: number, x: number, y: number, alpha: number) => {
-        const s = ctx.getTransform().a;
+        const s = px;
         ctx.shadowColor = `rgba(0,0,0,${alpha})`;
         ctx.shadowBlur = blur * s;
         ctx.shadowOffsetX = x * s;
@@ -222,7 +287,7 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
             }
             const lx = x + (dx as number);
             box(lx - 0.7, 59.3, 11.4, 8.4, 2, "#050506");
-            if (lit) { ctx.shadowColor = color as string; ctx.shadowBlur = 9 * ctx.getTransform().a * lit; }
+            if (lit) { ctx.shadowColor = color as string; ctx.shadowBlur = 9 * px * lit; }
             ctx.globalAlpha = lit ? 0.25 + lit * 0.75 : 1;
             box(lx, 60, 10, 7, 1.4, lit ? (color as string) : "#2a2b2e");
             flat();
@@ -231,42 +296,68 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
         });
     }
 
-    function path(p: Pt[]) {
+    // the cable's shadow on the wall behind: further out means further off and softer
+    function shadow(c: Cable) {
+        const away = 4000;
+        ctx.save();
         ctx.beginPath();
-        ctx.moveTo(p[0].x, p[0].y);
-        for (let n = 1; n < p.length - 1; n++) ctx.quadraticCurveTo(p[n].x, p[n].y, (p[n].x + p[n + 1].x) / 2, (p[n].y + p[n + 1].y) / 2);
-        ctx.lineTo(p[p.length - 1].x, p[p.length - 1].y);
+        c.points.forEach((q, n) => {
+            const at = project(q), off = Math.max(0, q.z + 8);
+            ctx[n ? "lineTo" : "moveTo"](at.x + off * 0.13 - away, at.y + off * 0.17);
+        });
+        ctx.shadowColor = "rgba(0,0,0,.2)";
+        ctx.shadowBlur = 13 * px;
+        ctx.shadowOffsetX = away * px;
+        ctx.lineWidth = CORD;
+        ctx.lineCap = ctx.lineJoin = "round";
+        ctx.strokeStyle = "#000";
+        ctx.stroke();
+        ctx.restore();
     }
 
-    // a round cable: stroke it again and again, narrower and lighter, nudged toward the light
-    function cord(c: Cable) {
+    // A round cable, a short piece at a time from the far end forward. Each piece
+    // is stroked narrower and lighter, nudged toward the light.
+    const coats: [number, string, number][] = [
+        [1, css(mix(jacket, BLACK, 0.5)), 0],
+        [0.82, css(mix(jacket, BLACK, 0.2)), -0.3],
+        [0.6, css(jacket), -0.9],
+        [0.34, css(mix(jacket, WHITE, 0.18)), -1.5],
+        [0.12, css(mix(jacket, WHITE, 0.5)), -2.1],
+    ];
+    function cord(c: Cable, behind: boolean) {
+        const p = c.points.map(project);
+        const mid = (a: number, b: number) => ({ x: (p[a].x + p[b].x) / 2, y: (p[a].y + p[b].y) / 2 });
+        const pieces = [];
+        for (let n = 1; n < N - 1; n++) {
+            const q = c.points[n];
+            // the far half goes out of sight at the bottom edge of the switch
+            const under = q.y < UNDER + 2 && (n > N * 0.6 || c.tip.z < 0);
+            if ((q.z < 0 || under) === behind) pieces.push(n);
+        }
+        pieces.sort((a, b) => c.points[a].z - c.points[b].z);
         ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-        const coat = (width: number, color: RGB, dx: number, alpha = 1) => {
-            ctx.save();
-            ctx.translate(dx, 0);
-            path(c.points);
-            ctx.lineWidth = width;
-            ctx.strokeStyle = css(color, alpha);
-            ctx.stroke();
-            ctx.restore();
-        };
-        shade(9, 9, 7, 0.34);
-        coat(CORD, mix(jacket, BLACK, 0.5), 0);
-        flat();
-        coat(CORD * 0.84, mix(jacket, BLACK, 0.22), -0.3);
-        coat(CORD * 0.62, jacket, -1);
-        coat(CORD * 0.38, mix(jacket, WHITE, 0.16), -1.6);
-        coat(CORD * 0.14, mix(jacket, WHITE, 0.6), -2.3, 0.75);
+        // one whole coat at a time, so no piece's rim cuts across the next
+        for (const [width, color, dx] of coats) {
+            ctx.strokeStyle = color;
+            for (const n of pieces) {
+                const from = n === 1 ? p[0] : mid(n - 1, n), to = n === N - 2 ? p[N - 1] : mid(n, n + 1);
+                ctx.lineWidth = CORD * width * p[n].s;
+                ctx.beginPath();
+                ctx.moveTo(from.x + dx * p[n].s, from.y);
+                ctx.quadraticCurveTo(p[n].x + dx * p[n].s, p[n].y, to.x + dx * p[n].s, to.y);
+                ctx.stroke();
+            }
+        }
     }
 
     function plug(c: Cable) {
-        const { x, y } = c.tip;
-        const lean = still ? 0 : Math.atan2(c.tip.x - PORT_X(c.i), 90) * 0.6;
+        const at = project(c.tip), d = c.dir;
+        const flat2 = Math.hypot(d.x, d.y);
         ctx.save();
-        ctx.translate(x, y + BOOT / 2);
-        ctx.rotate(-lean);
-        ctx.translate(0, -BOOT / 2);
+        ctx.translate(at.x, at.y);
+        ctx.scale(at.s, at.s);
+        ctx.rotate(Math.atan2(d.x, -d.y));
+        ctx.scale(1, Math.max(0.5, flat2)); // shorter when it points at you
 
         // the clear plug. Above the lip of the jack it is inside, in the dark.
         const top = -18;
@@ -309,9 +400,10 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
         ctx.restore();
 
         // darkness inside the jack falls across the part that has gone in
-        const depth = clamp((PORT_TOP + PORT_H - (y - 18)) / 20);
-        if (depth) {
-            const near = Math.abs(x - PORT_X(c.i)) < 4 ? depth : 0;
+        const { x, y, z } = c.tip;
+        const inside = clamp((PORT_TOP + PORT_H - (y - 18)) / 20);
+        if (inside) {
+            const near = Math.abs(x - PORT_X(c.i)) < 4 && z < 6 ? inside : 0;
             box(PORT_X(c.i) - 16, PORT_TOP + 1, 32, 17, 1.5, down(PORT_TOP, PORT_TOP + 18, `rgba(0,0,0,${0.9 * near})`, `rgba(0,0,0,${0.35 * near})`, "rgba(0,0,0,0)"));
         }
     }
@@ -321,13 +413,17 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.restore();
+        // back to front: what is under or behind the switch, the switch, what is out in front
+        const order = [...cables].sort((a, b) => a.tip.z - b.tip.z);
+        for (const c of order) shadow(c);
+        for (const c of order) { cord(c, true); if (c.tip.z < 0) plug(c); }
         chassis();
         for (let i = 0; i < PORTS; i++) {
             const c = cables.find((q) => q.i === i);
             if (c) leds(c);
             else for (const dx of [-14, 4]) { box(PORT_X(i) + dx - 0.7, 59.3, 11.4, 8.4, 2, "#050506"); box(PORT_X(i) + dx, 60, 10, 7, 1.4, "#2a2b2e"); }
         }
-        for (const c of cables) { cord(c); plug(c); }
+        for (const c of order) { cord(c, false); if (c.tip.z >= 0) plug(c); }
     }
 
     const tick = (now: number) => {
