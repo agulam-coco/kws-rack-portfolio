@@ -140,8 +140,8 @@
     background: linear-gradient(90deg, transparent calc(50% - 1px), var(--ink) 0 calc(50% + 1px), transparent 0), var(--field);
 }
 
-/* only the phone page needs this box; the wide scene looks straight through it */
-.intro { display: contents; }
+/* only the phone page needs these boxes; the wide scene looks straight through them */
+.intro, .cover { display: contents; }
 
 .peek { display: block; }
 .token { display: block; width: 100%; }
@@ -272,8 +272,26 @@
 @media (max-width: 900px), (max-aspect-ratio: 1/1) {
     html:has(.scene) { scroll-snap-type: y mandatory; }
 
-    /* the name, the bio and the rack are one long stop, so you scroll through them freely */
-    .scene .intro { display: flow-root; scroll-snap-align: start; }
+    .scene .intro { display: flow-root; }
+
+    /* the name, the words and the light switch are the first screen */
+    .scene .cover {
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: calc(100vh - 14px);
+        min-height: calc(100lvh - 14px);
+        padding-bottom: calc(100lvh - 100svh);
+        scroll-margin-top: 14px;
+        scroll-snap-align: start;
+        scroll-snap-stop: always;
+    }
+    .scene .cover .wall { flex: none; }
+    .scene .cover .strip { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 14px; }
+
+    /* then the rack: taller than the screen, so you scroll through it freely */
+    .scene .rack-box { scroll-margin-top: 14px; scroll-snap-align: start; scroll-snap-stop: always; }
 
     .scene .panel { scroll-margin-top: 0; }
     .scene .panel[data-panel="projects"], .scene .panel[data-panel="builds"] { padding-top: 0; }
@@ -303,4 +321,10 @@
     .scene li[data-name] .peek { display: flex; flex-direction: column; min-height: 0; }
     /* the animation gives up room first on a short screen */
     .scene li[data-name] .token { height: 88vw; max-height: 50svh; min-height: 0; flex: 0 1 auto; }
+
+    /* the end of the page: nothing may sit past the last stop, or snapping pulls you back off it */
+    .scene .view { padding-bottom: 0; }
+    .scene .panel[data-panel="contact"] { padding-bottom: 48px; }
+    .scene .panel[data-panel="contact"] .names { scroll-snap-align: end; scroll-margin-bottom: 48px; }
+    .scene .panel[data-panel="contact"] .names li:last-child { margin-bottom: 0; }
 }

@@ -1,7 +1,15 @@
 import { expect, test as base, type APIRequestContext, type Page } from "@playwright/test";
 
 // Every test fails on a script error, a console error or a file that didn't load.
-export const test = base.extend<{ errors: string[] }>({
+// The boot screen's 3D scene crawls on a test machine with no graphics chip, so
+// only the boot screen's own tests draw it (threeD: true). The rest of the
+// tests get an empty file in its place, and the boot screen runs without it.
+export const test = base.extend<{ errors: string[]; threeD: boolean }>({
+    threeD: [false, { option: true }],
+    page: async ({ page, threeD }, provide) => {
+        if (!threeD) await page.route("**/assets/patchbay-*.js", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
+        await provide(page);
+    },
     errors: [async ({ page, baseURL }, use) => {
         const errors: string[] = [];
         // Vercel adds this script itself; it doesn't exist on a local server
@@ -21,7 +29,7 @@ export { expect };
 export async function open(page: Page, path: string) {
     await page.goto(path);
     await expect(page.locator("main")).toBeVisible();
-    if (path === "/") await expect(page.locator(".loader")).toHaveClass(/is-done/, { timeout: 15_000 });
+    if (path === "/") await expect(page.locator(".loader")).toHaveClass(/is-done/, { timeout: 40_000 });
     else if (path.startsWith("/projects/")) await expect(page.locator(".wu-body > *").first()).toBeVisible();
 }
 

@@ -18,7 +18,7 @@ export default defineConfig({
     },
     projects: [
         { name: "desktop", testIgnore: /(mobile|external)\.spec/, use: { ...devices["Desktop Chrome"] } },
-        { name: "mobile", testMatch: /(mobile|pages)\.spec/, use: { ...devices["iPhone 13"], defaultBrowserType: "chromium" } },
+        { name: "mobile", testMatch: /(mobile|pages|boot)\.spec/, use: { ...devices["iPhone 13"], defaultBrowserType: "chromium" } },
         // other people's sites: kept apart so their bad day is easy to tell from a bug here
         { name: "external", testMatch: /external\.spec/ },
     ],

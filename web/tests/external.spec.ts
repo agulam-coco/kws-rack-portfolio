@@ -1,8 +1,9 @@
 import { PATHS, SITE } from "./expected";
 import { addresses, expect, open, test } from "./helpers";
 
-// LinkedIn and some others turn away anything that isn't a person. That says
-// nothing about the link, so it's reported as a warning.
+// Fails on a link that is wrong: the page is gone (404, 410) or the domain
+// doesn't exist. A site that turns robots away, or is down or unreachable from
+// GitHub right now, says nothing about the link, so that's only a warning.
 const BLOCKED = [401, 403, 429, 999];
 
 test("links to other sites still answer", async ({ page, request }) => {
@@ -22,9 +23,12 @@ test("links to other sites still answer", async ({ page, request }) => {
                 if (status < 400 || status === 404 || status === 410) break;
             } catch (e) { status = 0; problem = String(e).split("\n")[0]; }
         }
-        if (BLOCKED.includes(status)) {
-            test.info().annotations.push({ type: "not checked", description: `${url} refused the robot (${status})` });
-            console.warn(`NOT CHECKED (${status}): ${url}`);
+        const unreachable = status >= 500 || (status === 0 && !/ENOTFOUND/.test(problem));
+        if (BLOCKED.includes(status) || unreachable) {
+            const why = `NOT CHECKED: ${url} -> ${status || problem}`;
+            test.info().annotations.push({ type: "not checked", description: why });
+            // shows as a yellow warning on the GitHub run
+            console.log(process.env.CI ? `::warning title=Link not checked::${why}` : why);
         } else expect.soft(status > 0 && status < 400, `${url} -> ${status || problem}`).toBe(true);
     }
 });

@@ -2,84 +2,24 @@
     position: fixed;
     inset: 0;
     z-index: 100;
-    display: grid;
-    place-items: center;
+    overflow: hidden;
     background: var(--field);
-    transition: opacity .35s ease, visibility 0s linear .35s;
+    transition: transform .7s cubic-bezier(.7, 0, .2, 1), visibility 0s linear .7s;
 }
 
 .loader.is-done {
-    opacity: 0;
+    transform: translateY(-100%);
     visibility: hidden;
     pointer-events: none;
 }
 
-/* row of toggle switches that flip up one by one as things load */
-.boot-row {
-    display: flex;
-    gap: 14px;
-    zoom: 1.5;
-}
-
-/* the slot + round bushing the bat pivots on */
-.boot-sw {
-    position: relative;
-    width: 16px;
-    height: 30px;
-    border-radius: 4px;
-    background: radial-gradient(circle at 50% 50%, #5a5550 0 2.5px, #2a2724 3.5px 5px, transparent 5.5px), #1a1816;
-    box-shadow: inset 0 1px 3px #000, 0 0 0 1px #2e2a26;
-    perspective: 60px;
-}
-
-/* the bat: pivots at the slot's center. pointing down = off, up = on */
-.boot-sw b {
-    position: absolute;
-    left: 50%;
-    bottom: 50%;
-    width: 6px;
-    height: 12px;
-    margin-left: -3px;
-    border-radius: 3px 3px 2px 2px;
-    background: linear-gradient(90deg, #6e6a66, #b7b2ab 45%, #5c5854);
-    transform-origin: 50% 100%;
-    transform: rotateX(180deg);
-}
-
-.boot-sw.is-on b {
-    animation: flip .26s cubic-bezier(.4, 0, .2, 1) forwards;
-}
-
-/* tip lights up once the switch is on */
-.boot-sw b::after {
-    content: "";
-    position: absolute;
-    inset: 0 0 auto;
-    height: 4px;
-    border-radius: 3px 3px 1px 1px;
-    background: transparent;
-    transition: background .1s .2s, box-shadow .1s .2s;
-}
-
-.boot-sw.is-on b::after {
-    background: var(--led);
-    box-shadow: 0 0 8px rgba(93, 255, 138, .6);
-}
-
-/* swing through, overshoot a bit, settle */
-@keyframes flip {
-    0% { transform: rotateX(180deg); }
-    70% { transform: rotateX(-18deg); }
-    100% { transform: rotateX(0deg); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-    .boot-sw.is-on b {
-        animation: none;
-        transform: none;
-    }
+    .loader { transition: opacity .35s ease, visibility 0s linear .35s; }
+    .loader.is-done { transform: none; opacity: 0; }
 }
 
-@media (min-width: 900px) {
-    .boot-row { zoom: 2.4; }
+/* drawn by lib/patchbay.ts */
+.bl {
+    width: 100%;
+    height: 100%;
 }

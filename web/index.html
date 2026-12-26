@@ -51,10 +51,34 @@
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <meta name="theme-color" content="#f7a8c4" />
+
+  <!-- The boot screen's first frame: a still picture of the empty switch, shown
+       while the code and the 3D library are still on their way. -->
+  <link rel="preload" as="image" href="/boot-bay.webp" fetchpriority="high" />
+  <style>
+    .boot-wait { position: fixed; inset: 0; z-index: 101; pointer-events: none; --u: calc(min(95vw, 760px) / 400); }
+    .boot-wait.is-done { transform: translateY(-100%); transition: transform .7s cubic-bezier(.7, 0, .2, 1); }
+    .boot-wait img { position: absolute; left: 50%; top: 47%; width: calc(var(--u) * 440); max-width: none; height: calc(var(--u) * 300); transform: translate(-50%, -50%); }
+  </style>
 </head>
 
 <body>
   <div id="root"></div>
+  <div class="boot-wait" aria-hidden="true"><img src="/boot-bay.webp" alt="" /></div>
+  <script>
+    // only the home page boots; and it waits on the light you picked last time
+    (function () {
+      var wait = document.querySelector(".boot-wait");
+      if (location.pathname !== "/") return wait.remove();
+      var lights = { pink: ["#f7a8c4", "#5b0f1c"], blue: ["#9fc2ea", "#10233f"], yellow: ["#f6c21c", "#17130a"], green: ["#1f6a3f", "#f6d3e0"], off: ["#26101f", "#f2a9c6"] };
+      var id = "pink";
+      try { id = localStorage.getItem("light") || id; } catch (e) { }
+      var light = lights[id] || lights.pink;
+      document.documentElement.style.setProperty("--field", light[0]);
+      document.documentElement.style.setProperty("--ink", light[1]);
+      document.body.style.background = "var(--field)";
+    })();
+  </script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 
