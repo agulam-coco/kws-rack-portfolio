@@ -126,7 +126,8 @@
 }
 
 .port:hover .jack { box-shadow: inset 0 4px 4px #000, 0 0 0 2px #f3f1ed; }
-.port:focus-visible .jack { outline: 3px solid var(--ink); outline-offset: 3px; }
+.port:focus-visible .jack { outline: 3px solid #fff; outline-offset: 3px; }
+.port:focus-visible .port-label { text-decoration: underline 2px; text-underline-offset: 3px; }
 
 /* ---------- vent ---------- */
 .vent {
@@ -375,6 +376,10 @@
     animation: blink 1.3s steps(2) infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .pi-leds .act { animation: none; }
+}
+
 @keyframes blink {
     50% {
         opacity: .2;
@@ -461,9 +466,13 @@
 .project-target .pi-face, .project-target .power { display: grid; }
 .project-target.node { display: flex; }
 
-.project-target:focus-visible {
-    outline: 3px solid var(--ink);
-    outline-offset: 2px;
+/* white with black round it, so it shows on the black bay, the white plates
+   and under any of the lights */
+.project-target:focus-visible,
+.dots:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 1px;
+    box-shadow: 0 0 0 7px #000;
 }
 
 /* a lifted drive still catches the mouse where it used to be, so it doesn't
@@ -494,7 +503,6 @@
 }
 
 .dots canvas { display: block; width: 100%; height: 100%; }
-.dots:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
 .bottom .rj45 {
     right: 60px;

@@ -6,19 +6,25 @@ import Panels from "../components/Panels";
 import Rack from "../components/Rack";
 import { person } from "../data/site";
 import { useScene } from "../hooks/useScene";
+import { booted, isBooted } from "../lib/boot";
 import { cameraState, onStageChange } from "../lib/cameraState";
+import { usePageFocus } from "../hooks/usePageFocus";
 
 export default function Home() {
     const scene = useRef<HTMLElement>(null);
     const [home, setHome] = useState(cameraState.stage === 0);
     useEffect(() => onStageChange((i) => setHome(i === 0)), []);
     useScene(scene);
+    usePageFocus(scene);
+    // the boot screen covers the page, so keyboards and screen readers wait too
+    const [booting, setBooting] = useState(!isBooted);
+    useEffect(() => { booted.then(() => setBooting(false)); }, []);
 
     return (
-        <main ref={scene} className="scene">
+        <main ref={scene} className="scene" tabIndex={-1}>
             <Loader />
             <Link className="skip-link" to="/quick">Skip to the quick view</Link>
-            <div className="view">
+            <div className="view" inert={booting}>
                 <h1 className="sr-only">{person.name}</h1>
                 <div className="intro">
                     <div className="cover">

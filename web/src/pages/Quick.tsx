@@ -1,13 +1,17 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { builds, nodes, type Project } from "../data/projects";
 import { experience, person, stack } from "../data/site";
 import { hasWriteup } from "../lib/writeups";
+import { usePageFocus } from "../hooks/usePageFocus";
 
 // /quick: everything on one plain page, for recruiters and anyone who'd
 // rather skim. Built from the same data as the rack, so it never goes out of
 // date.
 export default function Quick() {
+    const page = useRef<HTMLElement>(null);
+    usePageFocus(page);
+
     useEffect(() => {
         const before = document.title;
         document.title = `${person.name} | quick view`;
@@ -16,7 +20,7 @@ export default function Quick() {
     }, []);
 
     return (
-        <main className="writeup quick">
+        <main ref={page} className="writeup quick" tabIndex={-1}>
             <nav className="wu-nav">
                 <Link to="/">Back to the rack</Link>
             </nav>
