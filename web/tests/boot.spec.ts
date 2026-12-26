@@ -40,3 +40,19 @@ test("a damaged or unknown saved light falls back to the first", async ({ page }
     await open(page, "/");
     await expect(page.getByRole("slider", { name: "Lights" })).toHaveValue("0");
 });
+
+test("a picture of the switch shows before any code has loaded", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("light", "blue"));
+    await page.route(/\.js(\?|$)/, (route) => route.fulfill({ contentType: "text/javascript", body: "" }));
+    await page.goto("/");
+    const picture = page.locator(".boot-wait img");
+    await expect(picture).toBeVisible();
+    await expect.poll(() => picture.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+    await expect(page.locator("body")).toHaveCSS("background-color", "rgb(159, 194, 234)");
+});
+
+test("the 3D switch takes over from the picture", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".loader canvas[data-lit]")).toBeVisible();
+    await expect(page.locator(".boot-wait")).toHaveCount(0);
+});

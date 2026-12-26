@@ -21,18 +21,20 @@ export default function Home() {
             <div className="view">
                 <h1 className="sr-only">{person.name}</h1>
                 <div className="intro">
-                    <svg className="wall" aria-hidden>
-                        {Array.from({ length: 6 }, (_, i) => <path key={i} />)}
-                    </svg>
-                    <div className={`strip${home ? "" : " is-away"}`}>
-                        <p>{person.bio}</p>
-                        <p className="strip-links">
-                            <a href={person.resume} target="_blank" rel="noopener noreferrer">Resume</a>
-                            <a href={`mailto:${person.email}`}>Email</a>
-                            <a href={person.github} target="_blank" rel="noopener noreferrer">GitHub</a>
-                            <Link to="/quick">Quick view</Link>
-                        </p>
-                        <LightFader />
+                    <div className="cover">
+                        <svg className="wall" aria-hidden>
+                            {Array.from({ length: 6 }, (_, i) => <path key={i} />)}
+                        </svg>
+                        <div className={`strip${home ? "" : " is-away"}`}>
+                            <p>{person.bio}</p>
+                            <p className="strip-links">
+                                <a href={person.resume} target="_blank" rel="noopener noreferrer">Resume</a>
+                                <a href={`mailto:${person.email}`}>Email</a>
+                                <a href={person.github} target="_blank" rel="noopener noreferrer">GitHub</a>
+                                <Link to="/quick">Quick view</Link>
+                            </p>
+                            <LightFader />
+                        </div>
                     </div>
                     <div className="rack-box"><Rack /></div>
                 </div>

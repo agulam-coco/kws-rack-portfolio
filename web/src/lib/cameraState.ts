@@ -8,12 +8,14 @@ export const cameraState: {
     lenis: Lenis | null;                                     // smooth scroller (null on phones / reduced motion)
     goTo: (stageId: string, duration: number, project?: string) => void; // glide to a stage (phones: to the project)
     firePacket: (cableId: string, duration: number) => void; // send one big packet down a cable
+    switchSpot: () => DOMRect | null;                        // where the rack's switch comes to rest (the boot screen lands on it)
 } = {
     progress: 0,
     stage: 0,
     lenis: null,
     goTo: () => { },
     firePacket: () => { },
+    switchSpot: () => null,
 };
 
 const listeners = new Set<(i: number) => void>();

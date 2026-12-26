@@ -255,10 +255,12 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
 
     const resize = () => view.resize();
     resize();
+    draw(); // the empty switch, straight away: it takes over from the still picture
     window.addEventListener("resize", resize);
     frame = requestAnimationFrame(tick);
 
     return {
+        face: () => view.face(),
         /** Sends cables up until `count` ports are patched. */
         plug(count: number) {
             while (cables.length < count) {

@@ -10,10 +10,11 @@ async function swipe(page: Page, direction: 1 | -1) {
     const { width, height } = page.viewportSize()!;
     const touch = (type: "touchStart" | "touchMove" | "touchEnd", y = 0) =>
         cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: width / 2, y }] });
-    const from = height / 2 + direction * 180;
+    const reach = Math.round(height * 0.3);
+    const from = height / 2 + direction * reach;
     await touch("touchStart", from);
     for (let i = 1; i <= 9; i++) {
-        await touch("touchMove", from - direction * i * 40);
+        await touch("touchMove", from - direction * i * Math.round(reach / 4.5));
         await page.waitForTimeout(16);
     }
     await touch("touchEnd");
@@ -74,5 +75,19 @@ for (const height of [568, 664]) {
         expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY)).toBeLessThanOrEqual(1);
         const last = await page.locator('[data-panel="contact"] .names li').last().boundingBox();
         expect(last!.y + last!.height).toBeLessThanOrEqual(height - 24);
+    });
+}
+
+for (const [name, size] of [["small", { width: 375, height: 568 }], ["regular", { width: 390, height: 664 }], ["large", { width: 430, height: 740 }]] as const) {
+    test(`the first screen of a ${name} phone is the name, the words and the lights, without the rack`, async ({ page }) => {
+        await page.setViewportSize(size);
+        await open(page, "/");
+        for (const s of [".wall", ".strip-links", ".lights"]) {
+            const box = (await page.locator(s).boundingBox())!;
+            expect(box.y + box.height, `${s} fits`).toBeLessThanOrEqual(size.height);
+        }
+        expect((await page.locator(".rack-box").boundingBox())!.y).toBeGreaterThanOrEqual(size.height);
+        await swipe(page, 1);
+        await expect.poll(async () => Math.round((await page.locator(".rack-box").boundingBox())!.y), { message: "one swipe locks onto the rack" }).toBe(14);
     });
 }

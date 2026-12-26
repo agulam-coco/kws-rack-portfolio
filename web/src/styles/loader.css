@@ -4,14 +4,16 @@
     z-index: 100;
     overflow: hidden;
     background: var(--field);
-    transition: opacity .35s ease, visibility 0s linear .35s;
+    transition: background-color .5s ease;
 }
 
+/* the page shows through while the switch is still on its way to the rack */
 .loader.is-done {
-    opacity: 0;
-    visibility: hidden;
+    background: transparent;
     pointer-events: none;
 }
+
+.loader.is-away { visibility: hidden; }
 
 /* drawn by lib/patchbay.ts */
 .bl {

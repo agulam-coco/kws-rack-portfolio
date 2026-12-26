@@ -5,7 +5,7 @@ import {
     AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color,
     CylinderGeometry, DirectionalLight, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry, Matrix4, Mesh,
     MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Path, PCFShadowMap, PerspectiveCamera, PlaneGeometry,
-    Plane, PMREMGenerator, Quaternion, Scene, ShadowMaterial, Shape, Sprite, SpriteMaterial, TorusGeometry, Vector2, Vector3,
+    Plane, PMREMGenerator, Quaternion, RepeatWrapping, SRGBColorSpace, Scene, ShadowMaterial, Shape, Sprite, SpriteMaterial, TorusGeometry, Vector2, Vector3,
     WebGLRenderer, type Material,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -14,7 +14,7 @@ import type { Cable, Hair } from "./patchbay";
 const PORTS = 8;
 const PORT_X = (i: number) => 46 + i * 44;
 const SLOT = 238;
-const FOV = 32;
+const FAR = 1100;   // camera distance: fixed, so every screen (and the still picture) sees the same view
 const TILT = 0.19;  // you look down on it a little, so tops and depth show
 const RING = 14;    // corners round a cable
 const ALONG = 70;   // slices along a cable
@@ -31,7 +31,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
     renderer.shadowMap.type = PCFShadowMap;
 
     const scene = new Scene();
-    const camera = new PerspectiveCamera(FOV, 1, 10, 9000);
+    const camera = new PerspectiveCamera(30, 1, 10, 9000);
     const pmrem = new PMREMGenerator(renderer);
     const room = new RoomEnvironment();
     scene.environment = pmrem.fromScene(room, 0.04).texture; // reflections
@@ -48,18 +48,23 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
 
     const style = getComputedStyle(document.documentElement);
     const color = (name: string) => new Color(style.getPropertyValue(name).trim());
-    const jacket = color("--field").lerp(color("--ink"), 0.44); // cables are a deeper shade of the page
+    const jacket = color("--field").lerp(color("--ink"), 0.44) // cables are a deeper shade of the page,
+        .lerp(new Color("#8b7a66"), 0.2);                            // gone dull and a bit brown with use
 
     const materials: Material[] = [];
     const keep = <T extends Material>(m: T) => { materials.push(m); return m; };
     const std = (c: Color | string, roughness: number, metalness = 0) => keep(new MeshStandardMaterial({ color: c, roughness, metalness }));
-    const rubber = keep(new MeshPhysicalMaterial({ color: jacket, roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.35 }));
+    // old PVC: matte, grubby and scuffed
+    const grime = new CanvasTexture(wear());
+    grime.wrapS = grime.wrapT = RepeatWrapping;
+    grime.colorSpace = SRGBColorSpace;
+    const rubber = keep(new MeshStandardMaterial({ color: jacket, map: grime, bumpMap: grime, bumpScale: 0.6, roughness: 0.82 }));
     const steel = std("#4a4c52", 0.36, 0.75);
     const dark = std("#202125", 0.55, 0.4);
     const black = std("#050506", 0.9);
     const chrome = std("#d7d9de", 0.22, 0.95);
     const gold = std("#d9a93a", 0.28, 0.9);
-    const clear = keep(new MeshPhysicalMaterial({ color: "#eef4ff", roughness: 0.08, transparent: true, opacity: 0.42, clearcoat: 1, depthWrite: false }));
+    const clear = keep(new MeshPhysicalMaterial({ color: "#e6dcbc", roughness: 0.32, transparent: true, opacity: 0.45, depthWrite: false }));
 
     const add = (geometry: BufferGeometry, material: Material, where: Vector3, parent: Scene | Group = scene) => {
         const mesh = new Mesh(geometry, material);
@@ -122,7 +127,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
     }
 
     // ---------- printing and lights ----------
-    const textures: CanvasTexture[] = [];
+    const textures: CanvasTexture[] = [grime];
     const paint = (size: number, draw: (c: CanvasRenderingContext2D) => void) => {
         const el = document.createElement("canvas");
         el.width = el.height = size;
@@ -168,7 +173,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
     );
     const rib = new TorusGeometry(11.6, 0.8, 8, 28).rotateX(Math.PI / 2);
     const smallRib = new TorusGeometry(7.5, 0.6, 8, 24).rotateX(Math.PI / 2);
-    function plug() {
+    function plug(rubber: Material) {
         const g = new Group();
         add(boot, rubber, new Vector3(), g);
         for (const y of [-5, -9, -13]) add(rib, rubber, new Vector3(0, y, 0), g);
@@ -185,7 +190,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
 
     // ---------- cables ----------
     // a tube whose points move every frame, so it's filled in by hand
-    function tube() {
+    function tube(skin: Material, i: number) {
         const geometry = new BufferGeometry();
         const count = (ALONG + 1) * (RING + 1);
         geometry.setAttribute("position", new BufferAttribute(new Float32Array(count * 3), 3));
@@ -196,7 +201,13 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
             index.push(i, i + 1, j, j, i + 1, j + 1);
         }
         geometry.setIndex(index);
-        const mesh = add(geometry, rubber, new Vector3());
+        const uv = new Float32Array(count * 2);
+        for (let a = 0, n = 0; a <= ALONG; a++) for (let r = 0; r <= RING; r++) {
+            uv[n++] = r / RING + i * 0.29; // every cable is worn in different places
+            uv[n++] = (a / ALONG) * 0.55 + i * 0.37;
+        }
+        geometry.setAttribute("uv", new BufferAttribute(uv, 2));
+        const mesh = add(geometry, skin, new Vector3());
         mesh.frustumCulled = false;
         return mesh;
     }
@@ -254,14 +265,23 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
     // ---------- the frame ----------
     const dir = new Vector3();
     return {
+        /** Where the switch's face is on screen, in CSS pixels. */
+        face() {
+            const corner = (x: number, y: number) => {
+                const p = at(x, y).project(camera);
+                return { x: ((p.x + 1) / 2) * canvas.clientWidth, y: ((1 - p.y) / 2) * canvas.clientHeight };
+            };
+            const a = corner(5, 29), b = corner(395, 143);
+            return new DOMRect(a.x, a.y, b.x - a.x, b.y - a.y);
+        },
         resize() {
             const w = canvas.clientWidth, h = canvas.clientHeight;
             renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
             renderer.setSize(w, h, false);
             const unit = Math.min(w * 0.95, 760) / 400; // screen pixels per drawing unit
-            const far = h / unit / 2 / Math.tan((FOV * Math.PI) / 360);
+            camera.fov = (2 * Math.atan(h / unit / 2 / FAR) * 180) / Math.PI;
             camera.aspect = w / h;
-            camera.position.set(0, far * Math.sin(TILT), far * Math.cos(TILT));
+            camera.position.set(0, FAR * Math.sin(TILT), FAR * Math.cos(TILT));
             camera.lookAt(0, 0, 0);
             camera.setViewOffset(w, h, 0, h * 0.03, w, h);
         },
@@ -272,7 +292,12 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
             let lit = 0;
             for (const c of cables) {
                 let parts = made.get(c);
-                if (!parts) made.set(c, (parts = { plug: plug(), tube: tube() }));
+                if (!parts) {
+                    // some have seen more sun than others
+                    const skin = keep(rubber.clone());
+                    skin.color.offsetHSL(0, -0.03 * (c.i % 3), ((c.i * 5) % 7 - 3) * 0.014);
+                    made.set(c, (parts = { plug: plug(skin), tube: tube(skin, c.i) }));
+                }
                 parts.plug.position.copy(at(c.tip.x, c.tip.y, c.tip.z));
                 dir.set(c.dir.x, -c.dir.y, c.dir.z).normalize();
                 parts.plug.quaternion.setFromUnitVectors(up, dir);
@@ -312,4 +337,47 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
             renderer.forceContextLoss(); // phones only allow a few of these; give it back
         },
     };
+}
+
+// Years of use, painted once: smudges, speckled dirt, scuffs along the jacket
+// and creases across it. Multiplied over the cable color.
+function wear() {
+    const el = document.createElement("canvas");
+    el.width = 256;
+    el.height = 512;
+    const c = el.getContext("2d")!;
+    let seed = 7;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    c.fillStyle = "#f1eee8";
+    c.fillRect(0, 0, 256, 512);
+    for (let n = 0; n < 70; n++) {
+        const x = random() * 256, y = random() * 512, r = 10 + random() * 46;
+        const g = c.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(74,58,40,${0.12 + random() * 0.22})`);
+        g.addColorStop(1, "rgba(74,58,40,0)");
+        c.fillStyle = g;
+        c.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+    for (let n = 0; n < 2600; n++) {
+        c.fillStyle = `rgba(40,30,22,${random() * 0.45})`;
+        c.fillRect(random() * 256, random() * 512, 1 + random() * 2, 1 + random() * 2);
+    }
+    const line = (x: number, y: number, dx: number, dy: number, style: string, width: number) => {
+        c.strokeStyle = style;
+        c.lineWidth = width;
+        c.beginPath();
+        c.moveTo(x, y);
+        c.lineTo(x + dx, y + dy);
+        c.stroke();
+    };
+    for (let n = 0; n < 130; n++) {
+        const light = random() < 0.5;
+        line(random() * 256, random() * 512, (random() - 0.5) * 12, 6 + random() * 40,
+            light ? `rgba(255,255,255,${0.35 + random() * 0.5})` : `rgba(38,28,20,${0.2 + random() * 0.35})`, 0.6 + random() * 1.8);
+    }
+    for (let n = 0; n < 22; n++) {
+        const x = random() * 256, y = random() * 512;
+        line(x, y, 30 + random() * 90, (random() - 0.5) * 8, "rgba(45,34,24,.45)", 1 + random() * 1.5);
+    }
+    return el;
 }

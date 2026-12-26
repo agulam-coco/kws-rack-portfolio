@@ -56,7 +56,10 @@ function narrow(root: HTMLElement) {
         if (window.innerWidth === width) return; // the address bar sliding isn't a resize
         width = window.innerWidth;
         const m = 14, w = width - m * 2, gap = 9;
-        const cap = Math.min((window.innerHeight * 0.66 - gap * 2) / 3, tallestCap(ROWS.map((r) => r.join("")), w));
+        // the name, the words and the light switch share the first screen
+        const room = window.innerHeight - m - root.querySelector<HTMLElement>(".strip")!.offsetHeight;
+        const tall = Math.max(150, Math.min(window.innerHeight * 0.66, room));
+        const cap = Math.min((tall - gap * 2) / 3, tallestCap(ROWS.map((r) => r.join("")), w));
         svg.style.height = `${cap * 3 + gap * 2}px`;
         ROWS.forEach(([a, b], i) => {
             const aw = shareOf(a, a + b, w, cap);
@@ -72,6 +75,10 @@ function narrow(root: HTMLElement) {
     layout();
     window.addEventListener("resize", layout);
     window.scrollTo(0, savedScroll);
+    // the words change height once the real font is in
+    let alive = true;
+    booted.then(() => { if (alive) { width = 0; layout(); } });
+    cameraState.switchSpot = () => rack.querySelector(".switch-plate")!.getBoundingClientRect();
 
     const behavior = reducedMotion() ? ("auto" as const) : ("smooth" as const);
     cameraState.goTo = (id, _duration, project) => {
@@ -90,6 +97,8 @@ function narrow(root: HTMLElement) {
     booted.then(() => io.observe(box));
     window.addEventListener("scroll", track, { passive: true });
     return () => {
+        alive = false;
+        cameraState.switchSpot = () => null;
         window.removeEventListener("resize", layout);
         window.removeEventListener("scroll", track);
         io.disconnect();
@@ -232,6 +241,11 @@ function wide(root: HTMLElement) {
     window.addEventListener("resize", onResize);
 
     cameraState.goTo = (id, duration) => go(stopAt(stages.findIndex((s) => s.id === id)), duration);
+    cameraState.switchSpot = () => {
+        const spot = rack.querySelector(".switch-plate")!.getBoundingClientRect();
+        spot.y -= (1 - intro.q) * H * 1.02; // it may not have pushed in yet
+        return spot;
+    };
 
     // tabbing to something moves the rack there, the same as scrolling would
     const onFocus = (e: FocusEvent) => {
@@ -257,6 +271,7 @@ function wide(root: HTMLElement) {
         root.removeEventListener("focusin", onFocus);
         cameraState.lenis = null;
         cameraState.goTo = () => { };
+        cameraState.switchSpot = () => null;
         root.style.height = rack.style.transform = rack.style.willChange = svg.style.visibility = "";
         svg.removeAttribute("viewBox");
     };
