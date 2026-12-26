@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { finishBoot, isBooted, load } from "../lib/boot";
-import { patchbay, PORTS } from "../lib/patchbay";
+import type { patchbay } from "../lib/patchbay";
 import { reducedMotion } from "../lib/screen";
 
 // The boot screen: a switch seen head on, and patch cables coming up from
 // below, one port at a time from left to right. Each one's lights come on once
 // it has clicked in.
-const STEP_MS = 300;  // between cables, so even a cached load shows each one
+const PORTS = 8;
+const STEP_MS = 320;  // between cables, so even a cached load shows each one
 const HOLD_MS = 1800; // the last cable arrives, lights up and settles before the fade
 
 export default function Loader() {
@@ -16,6 +17,7 @@ export default function Loader() {
     const [ready, setReady] = useState(false);
     const [plugged, setPlugged] = useState(0);
     const [gone, setGone] = useState(false);
+    const [drawn, setDrawn] = useState(false); // the 3D scene is up (or can't be)
     const canvas = useRef<HTMLCanvasElement>(null);
     const bay = useRef<ReturnType<typeof patchbay> | null>(null);
     // the last port waits until everything has loaded
@@ -30,25 +32,30 @@ export default function Loader() {
 
     useEffect(() => {
         if (skip) return;
-        bay.current = patchbay(canvas.current!, still);
-        return () => bay.current?.stop();
+        let alive = true;
+        // the 3D code is its own download, like the tokens'
+        import("../lib/patchbay")
+            .then((m) => { if (alive) bay.current = m.patchbay(canvas.current!, still); })
+            .catch(() => { /* no WebGL, or offline: the site still opens */ })
+            .finally(() => { if (alive) setDrawn(true); });
+        return () => { alive = false; bay.current?.stop(); bay.current = null; };
     }, [skip, still]);
 
-    useEffect(() => { bay.current?.plug(plugged); }, [plugged]);
+    useEffect(() => { bay.current?.plug(plugged); }, [plugged, drawn]);
 
     // stop drawing once it has faded out
     useEffect(() => {
         if (!gone) return;
-        const t = setTimeout(() => bay.current?.stop(), 500);
+        const t = setTimeout(() => { bay.current?.stop(); bay.current = null; }, 500);
         return () => clearTimeout(t);
     }, [gone]);
 
     // one cable at a time until we catch up with the target
     useEffect(() => {
-        if (skip || plugged >= target) return;
+        if (skip || !drawn || plugged >= target) return;
         const t = setTimeout(() => setPlugged((c) => c + 1), still ? 0 : STEP_MS);
         return () => clearTimeout(t);
-    }, [skip, still, plugged, target]);
+    }, [skip, still, drawn, plugged, target]);
 
     useEffect(() => {
         if (skip || !ready || plugged < PORTS) return;

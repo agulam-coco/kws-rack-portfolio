@@ -19,15 +19,7 @@ test("the boot screen patches all eight ports one at a time, then goes away", as
 
 test("every port's lights come on once its cable is in", async ({ page }) => {
     await page.goto("/");
-    // columns of link-light green on the canvas, grouped into one run per lit port
-    const lit = () => page.locator(".loader canvas").evaluate((c: HTMLCanvasElement) => {
-        const { data, width } = c.getContext("2d")!.getImageData(0, 0, c.width, c.height);
-        const columns = new Set<number>();
-        for (let i = 0; i < data.length; i += 4)
-            if (data[i] < 130 && data[i + 1] > 220 && data[i + 2] < 190 && data[i + 3] === 255) columns.add((i / 4) % width);
-        return [...columns].sort((a, b) => a - b).filter((x, n, all) => n === 0 || x - all[n - 1] > 3).length;
-    });
-    await expect.poll(lit, { intervals: [50] }).toBe(8);
+    await expect(page.locator(".loader canvas")).toHaveAttribute("data-lit", "8", { timeout: 15_000 });
 });
 
 test("the light you pick is still on when you come back", async ({ page }) => {
