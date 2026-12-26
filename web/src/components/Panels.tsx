@@ -12,7 +12,7 @@ export default function Panels() {
     const [stage, setStage] = useState(cameraState.stage);
     useEffect(() => onStageChange(setStage), []);
     const here = stages[stage].id;
-    useEffect(() => { if (here === "home") setActive(null); }, [here]);
+    useEffect(() => { if (here === "home" || here === "contact") setActive(null); }, [here]);
 
     return (
         <div className="panels">
