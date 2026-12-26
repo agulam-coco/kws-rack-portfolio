@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 
 // The page is lit the way my room is: pick a light and everything follows.
 // The five faders on the rack's mixer are these five lights, left to right.
-// Every visit starts on the first one. Your pick lasts until you leave.
+// Your pick is remembered in this browser; a first visit starts on the first one.
 // field: the page. ink: everything on it. led: the dot display on the rack.
 // paper and pop: the other two colors on the spinning tokens (lib/tokens). deep: ink for the white write-ups.
 export const lights = [
@@ -16,8 +16,18 @@ export const lights = [
 export const OFF = lights.length - 1;
 
 const listeners = new Set<() => void>();
-let current = 0;
-let blend = { a: 0, b: 0, t: 1 }; // the mix on screen right now, for the tokens
+const KEY = "light";
+
+// storage can be blocked (private windows, strict settings): then it just isn't remembered
+function saved() {
+    try {
+        const i = lights.findIndex((l) => l.id === localStorage.getItem(KEY));
+        return Math.max(0, i);
+    } catch { return 0; }
+}
+
+let current = saved();
+let blend = { a: current, b: current, t: 1 }; // the mix on screen right now, for the tokens
 export const getBlend = () => blend;
 
 function apply() {
@@ -34,6 +44,7 @@ export function setLight(i: number) {
     current = i;
     blend = { a: i, b: i, t: 1 };
     apply();
+    try { localStorage.setItem(KEY, lights[i].id); } catch { /* not remembered */ }
     listeners.forEach((fn) => fn());
 }
 
