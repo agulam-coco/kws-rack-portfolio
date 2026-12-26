@@ -1,12 +1,12 @@
-// The boot screen's picture: a switch seen head on, and patch cables with a bit
-// of real weight to them. Each cable comes out from under the switch toward you,
-// loops round and up, and plugs in. It is a rope of points in 3D (Verlet
-// integration): gravity pulls on it, it resists sharp bends, and it swings and
-// settles after the click. Things nearer to you are drawn bigger. One canvas.
+// The boot screen: a switch seen head on with a patch panel under it, and short
+// patch cables dressed neatly between the two. Each one comes out of the panel,
+// swings toward you and up, and plugs in. From the front the bend is nearly
+// hidden: you see it as the cable coming closer. Each cable is a rope of points
+// in 3D (Verlet integration) with gravity, stiffness and a jolt at the click.
 
 export const PORTS = 8;
 
-const TRAVEL = 1.05;   // s a plug takes to loop round into its port
+const TRAVEL = 0.8;    // s from the panel into the port
 const N = 36;          // points in a cable
 const STEP = 1 / 120;  // s of physics at a time
 const GRAVITY = 1500;
@@ -18,7 +18,8 @@ const SEAT = 98;       // where a plug's boot starts once it is all the way in
 const BOOT = 34;       // boot length
 const CORD = 11;       // cable width
 const EYE = 430;       // how far away you are: smaller makes near things grow more
-const UNDER = 144;     // bottom edge of the switch
+const HOLE = 236;      // where the cables come out of the patch panel
+const MIDDLE = 180;    // height your eye is level with
 
 type V = { x: number; y: number; z: number }; // z comes out of the screen toward you
 type Pt = V & { px: number; py: number; pz: number };
@@ -37,7 +38,7 @@ const css = (c: RGB, alpha = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a
 const depth = (z: number) => EYE / (EYE - z);
 const project = (q: V) => {
     const s = depth(q.z);
-    return { x: 200 + (q.x - 200) * s, y: 90 + (q.y - 90) * s, s };
+    return { x: 200 + (q.x - 200) * s, y: MIDDLE + (q.y - MIDDLE) * s, s };
 };
 const WHITE: RGB = [255, 255, 255], BLACK: RGB = [0, 0, 0];
 
@@ -61,7 +62,7 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
         const before = u;
         u = Math.min(W * 0.95, 760) / 400;
         ox = (W - 400 * u) / 2;
-        oy = H * 0.44 - 86 * u;
+        oy = H * 0.47 - 145 * u;
         px = dpr * u;
         ctx.setTransform(dpr * u, 0, 0, dpr * u, dpr * ox, dpr * oy);
         // a new size: hang the cables again
@@ -69,19 +70,17 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
     };
 
     // ---------- physics ----------
-    // the far end stays tucked behind the switch, out of sight
-    const anchor = (c: Cable): V => ({ x: PORT_X(c.i) + c.lean * 20, y: UNDER - 18, z: -30 });
+    // the far end comes out of the panel, a little to one side of its port
+    const anchor = (c: Cable): V => ({ x: PORT_X(c.i) - c.lean * 6, y: HOLE + 3, z: 0 });
 
-    // the loop a plug flies: out from under the switch, toward you, round and up
+    // a plug's way in: out of the panel, toward you, up, and into the jack from below
     const route = (c: Cable): V[] => {
-        const x = PORT_X(c.i), l = c.lean;
+        const x = PORT_X(c.i), a = anchor(c);
         return [
-            { x, y: UNDER - 6, z: -34 },
-            { x: x + l * 8, y: 204, z: 34 },
-            { x: x + l * 26, y: 228, z: 96 },
-            { x: x + l * 34, y: 184, z: 124 },
-            { x: x + l * 18, y: 146, z: 80 },
-            { x, y: 156, z: 18 },
+            { x: a.x, y: a.y + BOOT - 8, z: 0 },
+            { x: a.x, y: 214, z: 56 },
+            { x: x - c.lean * 5, y: 180, z: 78 },
+            { x, y: 154, z: 30 },
             { x, y: SEAT, z: 0 },
         ];
     };
@@ -110,10 +109,10 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
     // flight time: a steady swing round, then a push that speeds up into the click
     const flown = (t: number) => (t < 0.8 ? 0.833 * smooth(t / 0.8) * 0.5 + 0.833 * (t / 0.8) * 0.5 : 0.833 + 0.167 * ((t - 0.8) / 0.2) ** 2);
 
-    // the neat loop a cable wants to hang in: down from the boot, out toward you, back under
+    // how a dressed cable wants to sit: nearly straight up, bowed out toward you
     const coil = (c: Cable, from: V) => {
-        const a = anchor(c), x = PORT_X(c.i), l = c.lean;
-        const b = { x: x + l * 6, y: 232, z: 74 }, d = { x: x + l * 50, y: 262, z: 112 };
+        const a = anchor(c), x = PORT_X(c.i);
+        const b = { x, y: from.y + 34, z: 26 }, d = { x: a.x, y: a.y - 40, z: 24 + c.lean * 6 };
         return (k: number): V => {
             const w = [(1 - k) ** 3, 3 * k * (1 - k) ** 2, 3 * k * k * (1 - k), k ** 3];
             return {
@@ -125,7 +124,7 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
     };
 
     function add(i: number) {
-        const lean = 0.9 + ((i * 37) % 10) / 50; // all bend the same way, so they lie side by side
+        const lean = 0.9 + ((i * 37) % 10) / 50; // all dressed the same way, so they run side by side
         const c: Cable = { i, at: time, points: [], seg: 1, clicked: 0, tip: { x: 0, y: 0, z: 0 }, dir: { x: 0, y: 1, z: 0 }, lean };
         c.tip = tipAt(c, 0);
         c.dir = heading(c, 0);
@@ -144,7 +143,7 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
         c.dir = heading(c, t);
         const a = anchor(c), p = c.points, d = c.dir;
         const end = { x: c.tip.x - d.x * (BOOT - 2), y: c.tip.y - d.y * (BOOT - 2), z: c.tip.z - d.z * (BOOT - 2) };
-        // cable pays out from under the switch as the plug flies, until it is as long as its loop
+        // cable pays out of the panel as the plug rises
         const shape = coil(c, end);
         let loop = 0;
         for (let n = 1, q = shape(0); n <= 16; n++) {
@@ -152,9 +151,9 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
             loop += Math.hypot(r.x - q.x, r.y - q.y, r.z - q.z);
             q = r;
         }
-        const length = lerp(46, loop, smooth(clamp(t * 1.15)));
+        const length = lerp(30, loop, smooth(clamp(t * 1.15)));
         c.seg = Math.max(length, Math.hypot(a.x - end.x, a.y - end.y, a.z - end.z)) / (N - 1);
-        const memory = 0.002 + 0.012 * smooth(clamp((t - 0.55) / 0.45));
+        const memory = 0.004 + 0.02 * smooth(clamp((t - 0.55) / 0.45));
 
         for (let n = 2; n < N - 1; n++) {
             const q = p[n], k = n / (N - 1);
@@ -191,14 +190,24 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
             q.x += dx * f; q.y += dy * f; q.z += dz * f;
             r.x -= dx * f; r.y -= dy * f; r.z -= dz * f;
         };
+        // a cable is too stiff to ripple: even out small kinks, leave the big swing
+        const ripple = () => {
+            for (let n = 2; n < N - 1; n++) {
+                const q = p[n], a0 = p[n - 1], b0 = p[n + 1];
+                const x = ((a0.x + b0.x) / 2 - q.x) * 0.5, y = ((a0.y + b0.y) / 2 - q.y) * 0.5, z = ((a0.z + b0.z) / 2 - q.z) * 0.5;
+                q.x += x; q.y += y; q.z += z;
+                q.px += x; q.py += y; q.pz += z; // moving it this way adds no speed
+            }
+        };
         for (let pass = 0; pass < 14; pass++) {
             pin();
             for (let n = 0; n < N - 1; n++) keep(n, n + 1, c.seg, 1);
             for (let n = 0; n < N - 2; n++) keep(n, n + 2, c.seg * 2, 0.45); // stiffness
             for (let n = 0; n < N - 6; n += 2) keep(n, n + 6, c.seg * 5.8, 0.035);
-            // it can't pass through the face of the switch
-            if (c.tip.z >= 0) for (let n = 2; n < N - 7; n++) if (p[n].y < UNDER + 4 && p[n].z < 4) p[n].z = 4;
+            // nothing goes back through the face of the rack
+            for (let n = 2; n < N - 1; n++) if (p[n].z < 0) p[n].z = 0;
         }
+        for (let n = 0; n < 4; n++) ripple();
         pin();
     }
 
@@ -270,6 +279,24 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
         }
     }
 
+    function panel() {
+        shade(18, 0, 11, 0.34);
+        box(4, 220, 392, 42, 6, down(220, 262, "#5d5e63", "#3a3b3f", "#232427"));
+        flat();
+        box(5, 221, 390, 1.2, 1, "rgba(255,255,255,.4)");
+        for (let i = 0; i < PORTS; i++) {
+            const x = PORT_X(i) - 11;
+            box(x - 11, HOLE - 6, 22, 15, 6, down(HOLE - 6, HOLE + 9, "#8e9096", "#47484d"));
+            box(x - 8.5, HOLE - 3.5, 17, 10, 4.5, "#08080a");
+            ctx.fillStyle = "#b9bbc0";
+            ctx.fillText(String(i + 1), x, 256);
+        }
+        for (const x of [9.5, 390.5]) {
+            ctx.beginPath(); ctx.arc(x, 241, 3, 0, Math.PI * 2); ctx.fillStyle = "#9a9ca2"; ctx.fill();
+            ctx.fillStyle = "#222"; ctx.fillRect(x - 2, 240.5, 4, 1);
+        }
+    }
+
     function leds(c: Cable) {
         const since = time - c.clicked - 0.07;
         const x = PORT_X(c.i);
@@ -324,16 +351,10 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
         [0.34, css(mix(jacket, WHITE, 0.18)), -1.5],
         [0.12, css(mix(jacket, WHITE, 0.5)), -2.1],
     ];
-    function cord(c: Cable, behind: boolean) {
+    function cord(c: Cable) {
         const p = c.points.map(project);
         const mid = (a: number, b: number) => ({ x: (p[a].x + p[b].x) / 2, y: (p[a].y + p[b].y) / 2 });
-        const pieces = [];
-        for (let n = 1; n < N - 1; n++) {
-            const q = c.points[n];
-            // the far half goes out of sight at the bottom edge of the switch
-            const under = q.y < UNDER + 2 && (n > N * 0.6 || c.tip.z < 0);
-            if ((q.z < 0 || under) === behind) pieces.push(n);
-        }
+        const pieces = Array.from({ length: N - 2 }, (_, n) => n + 1);
         pieces.sort((a, b) => c.points[a].z - c.points[b].z);
         ctx.lineCap = "round";
         // one whole coat at a time, so no piece's rim cuts across the next
@@ -413,17 +434,22 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.restore();
-        // back to front: what is under or behind the switch, the switch, what is out in front
-        const order = [...cables].sort((a, b) => a.tip.z - b.tip.z);
-        for (const c of order) shadow(c);
-        for (const c of order) { cord(c, true); if (c.tip.z < 0) plug(c); }
         chassis();
+        panel();
         for (let i = 0; i < PORTS; i++) {
             const c = cables.find((q) => q.i === i);
             if (c) leds(c);
             else for (const dx of [-14, 4]) { box(PORT_X(i) + dx - 0.7, 59.3, 11.4, 8.4, 2, "#050506"); box(PORT_X(i) + dx, 60, 10, 7, 1.4, "#2a2b2e"); }
         }
-        for (const c of order) { cord(c, false); if (c.tip.z >= 0) plug(c); }
+        const order = [...cables].sort((a, b) => a.tip.z - b.tip.z);
+        // nothing shows below the holes the cables come out of
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-200, -200, 800, HOLE + 202);
+        ctx.clip();
+        for (const c of order) shadow(c);
+        for (const c of order) { cord(c); plug(c); }
+        ctx.restore();
     }
 
     const tick = (now: number) => {
