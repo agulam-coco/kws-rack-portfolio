@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { builds, nodes, type Project } from "../data/projects";
 import { experience, person, stages, type StageId } from "../data/site";
 import Token from "./Token";
-import { setActive, useActive } from "../lib/active";
+import { pointAt, setActive, stopPointing, useActive } from "../lib/active";
 import { cameraState, onStageChange } from "../lib/cameraState";
 import { isNarrow } from "../lib/screen";
 
@@ -45,7 +45,12 @@ function Shelf({ id, list, open }: { id: StageId; list: Project[]; open: boolean
                     <li key={p.id} className={p.id === shown ? "is-shown" : undefined}>
                         <Link
                             to={`/projects/${p.id}`}
-                            onPointerEnter={() => setActive(p.id)}
+                            onPointerMove={(e) => {
+                                if (e.pointerType !== "mouse") return;
+                                const r = e.currentTarget.querySelector("b")!.getBoundingClientRect();
+                                pointAt(p.id, (e.clientY - r.top) / r.height); // names are stacked
+                            }}
+                            onPointerLeave={stopPointing}
                             onFocus={() => setActive(p.id)}
                         >
                             <b>{p.name}</b>
