@@ -4,16 +4,19 @@
     z-index: 100;
     overflow: hidden;
     background: var(--field);
-    transition: background-color .5s ease;
+    transition: transform .7s cubic-bezier(.7, 0, .2, 1), visibility 0s linear .7s;
 }
 
-/* the page shows through while the switch is still on its way to the rack */
 .loader.is-done {
-    background: transparent;
+    transform: translateY(-100%);
+    visibility: hidden;
     pointer-events: none;
 }
 
-.loader.is-away { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+    .loader { transition: opacity .35s ease, visibility 0s linear .35s; }
+    .loader.is-done { transform: none; opacity: 0; }
+}
 
 /* drawn by lib/patchbay.ts */
 .bl {

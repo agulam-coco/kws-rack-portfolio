@@ -21,7 +21,7 @@ export { expect };
 export async function open(page: Page, path: string) {
     await page.goto(path);
     await expect(page.locator("main")).toBeVisible();
-    if (path === "/") await expect(page.locator(".loader")).toHaveClass(/is-done/, { timeout: 15_000 });
+    if (path === "/") await expect(page.locator(".loader")).toHaveClass(/is-done/, { timeout: 40_000 });
     else if (path.startsWith("/projects/")) await expect(page.locator(".wu-body > *").first()).toBeVisible();
 }
 

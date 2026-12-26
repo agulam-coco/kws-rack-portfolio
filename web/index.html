@@ -58,15 +58,11 @@
   <style>
     .boot-wait { position: fixed; inset: 0; z-index: 101; pointer-events: none; --u: calc(min(95vw, 760px) / 400); }
     .boot-wait img { position: absolute; left: 50%; top: 47%; width: calc(var(--u) * 440); max-width: none; height: calc(var(--u) * 300); transform: translate(-50%, -50%); }
-    .boot-wait p { position: absolute; left: 0; right: 0; top: calc(47% + var(--u) * 158); margin: 0; text-align: center; font: 600 13px/1 system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--ink, #5b0f1c); animation: boot-blink 1s ease-in-out infinite; }
-    .boot-wait p::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 10px; border-radius: 50%; background: currentColor; }
-    @keyframes boot-blink { 50% { opacity: .35; } }
-    @media (prefers-reduced-motion: reduce) { .boot-wait p { animation: none; } }
   </style>
 </head>
 
 <body>
-  <div id="root"><div class="boot-wait" aria-hidden="true"><img src="/boot-bay.webp" alt="" /><p>patching in</p></div></div>
+  <div id="root"><div class="boot-wait" aria-hidden="true"><img src="/boot-bay.webp" alt="" /></div></div>
   <script>
     // only the home page boots; and it waits on the light you picked last time
     (function () {

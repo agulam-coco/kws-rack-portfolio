@@ -264,19 +264,17 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
 
     // ---------- the frame ----------
     const dir = new Vector3();
+    let light = false;
     return {
-        /** Where the switch's face is on screen, in CSS pixels. */
-        face() {
-            const corner = (x: number, y: number) => {
-                const p = at(x, y).project(camera);
-                return { x: ((p.x + 1) / 2) * canvas.clientWidth, y: ((1 - p.y) / 2) * canvas.clientHeight };
-            };
-            const a = corner(5, 29), b = corner(395, 143);
-            return new DOMRect(a.x, a.y, b.x - a.x, b.y - a.y);
+        /** For machines that can't keep up: no shadows, one pixel per point. */
+        lighten() {
+            light = true;
+            sun.castShadow = false;
+            this.resize();
         },
         resize() {
             const w = canvas.clientWidth, h = canvas.clientHeight;
-            renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+            renderer.setPixelRatio(light ? 1 : Math.min(2, window.devicePixelRatio || 1));
             renderer.setSize(w, h, false);
             const unit = Math.min(w * 0.95, 760) / 400; // screen pixels per drawing unit
             camera.fov = (2 * Math.atan(h / unit / 2 / FAR) * 180) / Math.PI;

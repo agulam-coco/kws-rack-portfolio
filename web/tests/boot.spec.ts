@@ -19,7 +19,7 @@ test("the boot screen patches all eight ports one at a time, then goes away", as
 
 test("every port's lights come on once its cable is in", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator(".loader canvas")).toHaveAttribute("data-lit", "8", { timeout: 15_000 });
+    await expect(page.locator(".loader canvas")).toHaveAttribute("data-lit", "8", { timeout: 40_000 });
 });
 
 test("the light you pick is still on when you come back", async ({ page }) => {

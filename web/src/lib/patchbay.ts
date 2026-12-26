@@ -33,6 +33,7 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
     const view = bay(canvas, still);
     const cables: Cable[] = [];
     let time = 0, last = 0, owed = 0, frame = 0;
+    let frames = 0, spent = 0; // how fast this machine draws
 
     // ---------- physics ----------
     // where a cable comes through the brush, a little to one side of its port
@@ -241,8 +242,14 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
 
     const tick = (now: number) => {
         // a slow or hidden tab skips ahead a little rather than running wild
-        owed = Math.min(0.1, owed + (last ? (now - last) / 1000 : 0));
+        const gap = last ? now - last : 0;
+        owed = Math.min(0.1, owed + gap / 1000);
         last = now;
+        // if the first few frames crawl, draw a plainer scene
+        if (gap && ++frames >= 2 && frames <= 7) {
+            spent += gap;
+            if (frames === 7 && spent / 6 > 55) view.lighten();
+        }
         while (owed >= STEP) {
             owed -= STEP;
             time += STEP;
@@ -260,7 +267,6 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
     frame = requestAnimationFrame(tick);
 
     return {
-        face: () => view.face(),
         /** Sends cables up until `count` ports are patched. */
         plug(count: number) {
             while (cables.length < count) {

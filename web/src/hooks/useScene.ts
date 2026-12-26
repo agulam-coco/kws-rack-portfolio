@@ -78,7 +78,6 @@ function narrow(root: HTMLElement) {
     // the words change height once the real font is in
     let alive = true;
     booted.then(() => { if (alive) { width = 0; layout(); } });
-    cameraState.switchSpot = () => rack.querySelector(".switch-plate")!.getBoundingClientRect();
 
     const behavior = reducedMotion() ? ("auto" as const) : ("smooth" as const);
     cameraState.goTo = (id, _duration, project) => {
@@ -98,7 +97,6 @@ function narrow(root: HTMLElement) {
     window.addEventListener("scroll", track, { passive: true });
     return () => {
         alive = false;
-        cameraState.switchSpot = () => null;
         window.removeEventListener("resize", layout);
         window.removeEventListener("scroll", track);
         io.disconnect();
@@ -241,11 +239,6 @@ function wide(root: HTMLElement) {
     window.addEventListener("resize", onResize);
 
     cameraState.goTo = (id, duration) => go(stopAt(stages.findIndex((s) => s.id === id)), duration);
-    cameraState.switchSpot = () => {
-        const spot = rack.querySelector(".switch-plate")!.getBoundingClientRect();
-        spot.y -= (1 - intro.q) * H * 1.02; // it may not have pushed in yet
-        return spot;
-    };
 
     // tabbing to something moves the rack there, the same as scrolling would
     const onFocus = (e: FocusEvent) => {
@@ -271,7 +264,6 @@ function wide(root: HTMLElement) {
         root.removeEventListener("focusin", onFocus);
         cameraState.lenis = null;
         cameraState.goTo = () => { };
-        cameraState.switchSpot = () => null;
         root.style.height = rack.style.transform = rack.style.willChange = svg.style.visibility = "";
         svg.removeAttribute("viewBox");
     };
