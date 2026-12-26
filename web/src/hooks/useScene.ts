@@ -2,7 +2,7 @@ import { useLayoutEffect, type RefObject } from "react";
 import gsap from "gsap";
 import Lenis from "lenis";
 import { stages } from "../data/site";
-import { booted } from "../lib/boot";
+import { booted, isBooted } from "../lib/boot";
 import { startHops } from "../lib/hops";
 import { cameraState, setStage } from "../lib/cameraState";
 import { gapBetween, shareOf, tallestCap, wordPath } from "../lib/nameShape";
@@ -30,12 +30,20 @@ let savedScroll = 0; // where you were when you opened a write-up
 export function useScene(scope: RefObject<HTMLElement | null>) {
     useLayoutEffect(() => {
         const root = scope.current!;
+        // a reload starts at the top, behind the boot screen. Left alone, the
+        // browser puts the old scroll back, part way down an intro that hasn't run.
+        // (Coming back from a write-up is savedScroll's job.)
+        history.scrollRestoration = "manual";
         let stop = isNarrow() ? narrow(root) : wide(root);
         // crossing between the phone page and the scene starts over
         const mq = window.matchMedia(NARROW);
         const swap = () => { stop(); savedScroll = 0; stop = mq.matches ? narrow(root) : wide(root); };
         mq.addEventListener("change", swap);
-        return () => { mq.removeEventListener("change", swap); stop(); };
+        return () => {
+            mq.removeEventListener("change", swap);
+            stop();
+            history.scrollRestoration = "auto"; // other pages keep your place
+        };
     }, [scope]);
 }
 
@@ -207,6 +215,9 @@ function wide(root: HTMLElement) {
     // ---------- scrolling ----------
     const lenis = still ? null : new Lenis({ lerp: 0.14 });
     cameraState.lenis = lenis;
+    // Lenis scrolls by itself, so the lock in loader.css doesn't stop it
+    if (!isBooted) lenis?.stop();
+    booted.then(() => { if (alive) lenis?.start(); });
     const tick = (time: number) => { lenis?.raf(time * 1000); draw(); };
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
