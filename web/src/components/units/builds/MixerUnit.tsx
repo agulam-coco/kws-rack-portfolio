@@ -1,23 +1,25 @@
-import type { Project } from "../../../data/projects";
-import ProjectTarget from "../../project/ProjectTarget";
+import { lights, setLight, useLight } from "../../../lib/lights";
 
-// Fader cap heights as a % of the slot, set by eye to look like a mix in progress.
-const FADERS = [62, 40, 78, 30, 55];
-
-export default function MixerUnit({ project }: { project: Project }) {
+// The mixer from decibulb. On my desk the faders run my room's lights. Here
+// they run the page: push one up and that light comes on.
+export default function MixerUnit() {
+    const on = useLight();
     return (
-        <ProjectTarget project={project} className="mixer" style={{ "--accent": project.color } as React.CSSProperties}>
-            <span className="mixer-face">
-                <span className="faders">
-                    {FADERS.map((level, i) => (
-                        <span key={i} className="fader">
-                            <i className="fader-cap" style={{ bottom: `${level}%` }} />
-                        </span>
-                    ))}
-                </span>
-                <span className="mixer-screen" />
+        <div className="mixer" role="group" aria-label="Lights">
+            <span className="mixer-screen" style={{ background: lights[on].field }} />
+            <span className="faders">
+                {lights.map((l, i) => (
+                    <button
+                        key={l.id}
+                        className="fader"
+                        aria-label={l.id === "off" ? "Lights off" : `${l.id} light`}
+                        aria-pressed={i === on}
+                        onClick={() => setLight(i)}
+                    >
+                        <i className="fader-cap" style={{ background: l.field }} />
+                    </button>
+                ))}
             </span>
-            <span className="unit-label">MIXER LIGHTS</span>
-        </ProjectTarget>
+        </div>
     );
 }

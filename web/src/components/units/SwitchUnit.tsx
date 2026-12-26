@@ -11,14 +11,12 @@ export default function SwitchUnit() {
         void btn.offsetWidth;
         btn.classList.add("is-firing");
 
-        if (p.cable === "") return; // spare port: blinks, goes nowhere
         jumpTo(p.stage, p.cable);
     };
 
     return (
-        <section className="unit plate" data-stage="network">
+        <section className="unit plate switch-plate">
             <nav className="switch" aria-label="Site navigation">
-                <div className="brand"><b>JC-SG108</b><small>8-port gigabit</small></div>
                 <div className="ports">
                     {ports.map((p) => (
                         <button
@@ -27,7 +25,7 @@ export default function SwitchUnit() {
                             data-port={p.cable}
                             onClick={go(p)}
                             onAnimationEnd={(e) => e.currentTarget.classList.remove("is-firing")}
-                            aria-label={p.cable === "" ? "SFP, spare port" : `Go to ${p.label.toLowerCase()}`}
+                            aria-label={`Go to ${p.label}`}
                         >
                             <span className="port-label">{p.label}</span>
                             <span className="jack"><i className="led" /></span>

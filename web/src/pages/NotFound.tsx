@@ -2,9 +2,9 @@ import { Link } from "react-router";
 
 export default function NotFound() {
     return (
-        <main>
-            <h1>404: node not found in rack</h1>
-            <Link to="/">← back to rack</Link>
+        <main className="lost">
+            <h1>Nothing on this shelf</h1>
+            <Link to="/">Back to the rack</Link>
         </main>
     );
 }
