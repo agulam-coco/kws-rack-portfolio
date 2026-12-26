@@ -1,12 +1,13 @@
-// The boot screen: a switch seen head on with a patch panel under it, and short
-// patch cables dressed neatly between the two. Each one comes out of the panel,
+// The boot screen: a switch seen head on with a brush panel under it, and short
+// patch cables dressed neatly between the two. Each one pushes up through the
+// bristles, which part and spring back,
 // swings toward you and up, and plugs in. From the front the bend is nearly
 // hidden: you see it as the cable coming closer. Each cable is a rope of points
 // in 3D (Verlet integration) with gravity, stiffness and a jolt at the click.
 
 export const PORTS = 8;
 
-const TRAVEL = 0.8;    // s from the panel into the port
+const TRAVEL = 0.9;    // s from the brush into the port
 const N = 36;          // points in a cable
 const STEP = 1 / 120;  // s of physics at a time
 const GRAVITY = 1500;
@@ -18,11 +19,14 @@ const SEAT = 98;       // where a plug's boot starts once it is all the way in
 const BOOT = 34;       // boot length
 const CORD = 11;       // cable width
 const EYE = 430;       // how far away you are: smaller makes near things grow more
-const HOLE = 236;      // where the cables come out of the patch panel
+const SLOT = 238;      // middle of the brush slot the cables come out of
+const HAIR = 1.5;      // space between bristles
 const MIDDLE = 180;    // height your eye is level with
 
 type V = { x: number; y: number; z: number }; // z comes out of the screen toward you
 type Pt = V & { px: number; py: number; pz: number };
+// one bristle: how far its tip is pushed aside (x) and along the cable's way (lift)
+type Hair = { x: number; up: boolean; lean: number; len: number; dx: number; vx: number; lift: number; vl: number };
 type Cable = { i: number; at: number; points: Pt[]; seg: number; clicked: number; tip: V; dir: V; lean: number };
 const clamp = (v: number) => Math.max(0, Math.min(1, v));
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -70,17 +74,21 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
     };
 
     // ---------- physics ----------
-    // the far end comes out of the panel, a little to one side of its port
-    const anchor = (c: Cable): V => ({ x: PORT_X(c.i) - c.lean * 6, y: HOLE + 3, z: 0 });
+    // where a cable comes through the brush, a little to one side of its port
+    const through = (c: Cable) => PORT_X(c.i) - c.lean * 6;
+    // the far end is out of sight below the slot, and always below the plug's boot
+    const anchor = (c: Cable): V => ({ x: through(c), y: Math.max(SLOT + 18, c.tip.y + BOOT + 16), z: 0 });
 
-    // a plug's way in: out of the panel, toward you, up, and into the jack from below
+    // a plug's way in: up through the brush, out toward you, and into the jack from below.
+    // It only ever climbs, so the cable behind it never has to fold.
     const route = (c: Cable): V[] => {
-        const x = PORT_X(c.i), a = anchor(c);
+        const x = PORT_X(c.i), a = through(c);
         return [
-            { x: a.x, y: a.y + BOOT - 8, z: 0 },
-            { x: a.x, y: 214, z: 56 },
-            { x: x - c.lean * 5, y: 180, z: 78 },
-            { x, y: 154, z: 30 },
+            { x: a, y: SLOT + 40, z: 0 },
+            { x: a, y: SLOT - 8, z: 12 },
+            { x: a, y: 198, z: 40 },
+            { x: x - c.lean * 3, y: 170, z: 48 },
+            { x, y: 144, z: 20 },
             { x, y: SEAT, z: 0 },
         ];
     };
@@ -112,7 +120,8 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
     // how a dressed cable wants to sit: nearly straight up, bowed out toward you
     const coil = (c: Cable, from: V) => {
         const a = anchor(c), x = PORT_X(c.i);
-        const b = { x, y: from.y + 34, z: 26 }, d = { x: a.x, y: a.y - 40, z: 24 + c.lean * 6 };
+        const h = Math.max(0, a.y - from.y), out = clamp(h / 110);
+        const b = { x, y: from.y + h * 0.34, z: 26 * out }, d = { x: a.x, y: a.y - h * 0.4, z: (24 + c.lean * 6) * out };
         return (k: number): V => {
             const w = [(1 - k) ** 3, 3 * k * (1 - k) ** 2, 3 * k * k * (1 - k), k ** 3];
             return {
@@ -143,7 +152,7 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
         c.dir = heading(c, t);
         const a = anchor(c), p = c.points, d = c.dir;
         const end = { x: c.tip.x - d.x * (BOOT - 2), y: c.tip.y - d.y * (BOOT - 2), z: c.tip.z - d.z * (BOOT - 2) };
-        // cable pays out of the panel as the plug rises
+        // cable pays through the brush as the plug rises
         const shape = coil(c, end);
         let loop = 0;
         for (let n = 1, q = shape(0); n <= 16; n++) {
@@ -151,8 +160,7 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
             loop += Math.hypot(r.x - q.x, r.y - q.y, r.z - q.z);
             q = r;
         }
-        const length = lerp(30, loop, smooth(clamp(t * 1.15)));
-        c.seg = Math.max(length, Math.hypot(a.x - end.x, a.y - end.y, a.z - end.z)) / (N - 1);
+        c.seg = Math.max(loop, Math.hypot(a.x - end.x, a.y - end.y, a.z - end.z)) / (N - 1);
         const memory = 0.004 + 0.02 * smooth(clamp((t - 0.55) / 0.45));
 
         for (let n = 2; n < N - 1; n++) {
@@ -214,8 +222,63 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
     const settle = (c: Cable) => {
         c.at = time - TRAVEL;
         c.clicked = time - 5;
-        for (let n = 0; n < 420; n++) step(c);
+        for (let n = 0; n < 420; n++) { step(c); sway(); }
     };
+
+    // ---------- the brush ----------
+    // two rows of bristles meet in the middle of the slot; fixed "random" so it looks hand-made
+    const hairs: Hair[] = [];
+    for (let x = 22, n = 0; x <= 378; x += HAIR, n++)
+        for (const up of [false, true])
+            hairs.push({ x, up, lean: (((n * 37 + (up ? 11 : 0)) % 13) - 6) * 0.28, len: 11 + ((n * 53 + (up ? 5 : 0)) % 7) * 0.45, dx: 0, vx: 0, lift: 0, vl: 0 });
+
+    // what is in the slot right now: where, how wide, and how fast it is climbing
+    function inSlot() {
+        return cables.map((c) => {
+            const t = time - c.at;
+            const plugHere = c.tip.y - 18 < SLOT + 8 && c.tip.y + BOOT > SLOT - 8;
+            const near = c.points.reduce((a, b) => (Math.abs(b.y - SLOT) < Math.abs(a.y - SLOT) ? b : a));
+            return { x: plugHere ? c.tip.x : near.x, half: plugHere ? 17 : 8.5, rising: plugHere && t < TRAVEL ? 1 : 0, there: c.tip.y - 18 < SLOT + 6 };
+        }).filter((q) => q.there);
+    }
+
+    function sway() {
+        const here = inSlot();
+        for (const h of hairs) {
+            let push = 0, lift = 0;
+            for (const q of here) {
+                const d = h.x - q.x, over = q.half - Math.abs(d);
+                if (over <= -5) continue;
+                // pushed aside by what is in the way, and their neighbors lean with them
+                const amount = clamp((over + 5) / (q.half + 5));
+                push += (d < 0 ? -1 : 1) * Math.max(0, over + 2.5) * (h.up ? 0.95 : 0.55);
+                lift += q.rising * amount * (h.up ? 9 : 3);
+            }
+            // lightly damped springs: they overshoot and quiver before settling
+            h.vx += ((push - h.dx) * 700 - h.vx * 9) * STEP;
+            h.dx += h.vx * STEP;
+            h.vl += ((lift - h.lift) * 500 - h.vl * 8) * STEP;
+            h.lift += h.vl * STEP;
+        }
+    }
+
+    function bristles(up: boolean) {
+        const root = up ? SLOT - 11 : SLOT + 11, way = up ? 1 : -1;
+        ctx.lineCap = "round";
+        // two shades, so single fibers stand out
+        for (const [shadeOf, color] of [[0, "#111216"], [1, "#2e3036"], [2, "#53565e"]] as const) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = shadeOf === 2 ? 0.45 : 0.9;
+            ctx.beginPath();
+            hairs.forEach((h, n) => {
+                if (h.up !== up || (n >> 1) % 3 !== shadeOf) return;
+                const tipX = h.x + h.lean + h.dx, tipY = root + way * (h.len - h.lift * (up ? 1 : -0.35));
+                ctx.moveTo(h.x, root);
+                ctx.quadraticCurveTo(h.x + h.lean * 0.2 + h.dx * 0.2, root + way * h.len * 0.55, tipX, tipY);
+            });
+            ctx.stroke();
+        }
+    }
 
     // ---------- drawing ----------
     const box = (x: number, y: number, w: number, h: number, r: number, fill: string | CanvasGradient) => {
@@ -281,20 +344,20 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
 
     function panel() {
         shade(18, 0, 11, 0.34);
-        box(4, 220, 392, 42, 6, down(220, 262, "#5d5e63", "#3a3b3f", "#232427"));
+        box(4, 214, 392, 50, 6, down(214, 264, "#5d5e63", "#3a3b3f", "#232427"));
         flat();
-        box(5, 221, 390, 1.2, 1, "rgba(255,255,255,.4)");
-        for (let i = 0; i < PORTS; i++) {
-            const x = PORT_X(i) - 11;
-            box(x - 11, HOLE - 6, 22, 15, 6, down(HOLE - 6, HOLE + 9, "#8e9096", "#47484d"));
-            box(x - 8.5, HOLE - 3.5, 17, 10, 4.5, "#08080a");
-            ctx.fillStyle = "#b9bbc0";
-            ctx.fillText(String(i + 1), x, 256);
+        box(5, 215, 390, 1.2, 1, "rgba(255,255,255,.4)");
+        box(18, SLOT - 13, 364, 26, 4, down(SLOT - 13, SLOT + 13, "#8e9096", "#3c3d42", "#77787e"));
+        box(20, SLOT - 11, 360, 22, 2.5, "#050506");
+        for (const x of [10.5, 389.5]) {
+            ctx.beginPath(); ctx.arc(x, SLOT, 3, 0, Math.PI * 2); ctx.fillStyle = "#9a9ca2"; ctx.fill();
+            ctx.fillStyle = "#222"; ctx.fillRect(x - 2, SLOT - 0.5, 4, 1);
         }
-        for (const x of [9.5, 390.5]) {
-            ctx.beginPath(); ctx.arc(x, 241, 3, 0, Math.PI * 2); ctx.fillStyle = "#9a9ca2"; ctx.fill();
-            ctx.fillStyle = "#222"; ctx.fillRect(x - 2, 240.5, 4, 1);
-        }
+    }
+
+    // the near edge of the slot, over the roots of the lower bristles
+    function lip() {
+        box(18, SLOT + 10, 364, 6, 2, down(SLOT + 10, SLOT + 16, "#b4b6bc", "#55565c", "#2b2c30"));
     }
 
     function leds(c: Cable) {
@@ -442,14 +505,17 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
             else for (const dx of [-14, 4]) { box(PORT_X(i) + dx - 0.7, 59.3, 11.4, 8.4, 2, "#050506"); box(PORT_X(i) + dx, 60, 10, 7, 1.4, "#2a2b2e"); }
         }
         const order = [...cables].sort((a, b) => a.tip.z - b.tip.z);
-        // nothing shows below the holes the cables come out of
+        // the upper bristles are behind the cables, the lower ones in front
+        bristles(true);
         ctx.save();
         ctx.beginPath();
-        ctx.rect(-200, -200, 800, HOLE + 202);
+        ctx.rect(-200, -200, 800, SLOT + 211);
         ctx.clip();
         for (const c of order) shadow(c);
         for (const c of order) { cord(c); plug(c); }
         ctx.restore();
+        bristles(false);
+        lip();
     }
 
     const tick = (now: number) => {
@@ -460,6 +526,7 @@ export function patchbay(canvas: HTMLCanvasElement, still: boolean) {
             owed -= STEP;
             time += STEP;
             cables.forEach(step);
+            sway();
         }
         draw();
         frame = requestAnimationFrame(tick);
