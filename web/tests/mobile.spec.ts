@@ -60,3 +60,19 @@ test("you can scroll freely through the name and rack to the first project", asy
     expect(new Set(seen).size).toBe(seen.length);
     expect(await top(page, PROJECTS[0].id)).toBe(0);
 });
+
+for (const height of [568, 664]) {
+    test(`the contact links at the very end can be reached and stay put (${height}px screen)`, async ({ page }) => {
+        await page.setViewportSize({ width: 390, height });
+        await open(page, "/");
+        await page.locator('[data-panel="contact"]').evaluate((el) => el.scrollIntoView());
+        for (let i = 0; i < 5; i++) {
+            await swipe(page, 1);
+            await page.waitForTimeout(700);
+        }
+        // scrolled all the way down, with room under the last link
+        expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY)).toBeLessThanOrEqual(1);
+        const last = await page.locator('[data-panel="contact"] .names li').last().boundingBox();
+        expect(last!.y + last!.height).toBeLessThanOrEqual(height - 24);
+    });
+}

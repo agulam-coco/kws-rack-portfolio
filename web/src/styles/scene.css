@@ -303,4 +303,10 @@
     .scene li[data-name] .peek { display: flex; flex-direction: column; min-height: 0; }
     /* the animation gives up room first on a short screen */
     .scene li[data-name] .token { height: 88vw; max-height: 50svh; min-height: 0; flex: 0 1 auto; }
+
+    /* the end of the page: nothing may sit past the last stop, or snapping pulls you back off it */
+    .scene .view { padding-bottom: 0; }
+    .scene .panel[data-panel="contact"] { padding-bottom: 48px; }
+    .scene .panel[data-panel="contact"] .names { scroll-snap-align: end; scroll-margin-bottom: 48px; }
+    .scene .panel[data-panel="contact"] .names li:last-child { margin-bottom: 0; }
 }
