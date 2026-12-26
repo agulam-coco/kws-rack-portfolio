@@ -15,7 +15,7 @@ const SNAP_DELAY = 350;    // ms of no scrolling before it settles on the neares
 const SNAP_TIME = 0.7;     // s the settle takes
 const INTRO_HOLD = 0.7;    // s the name stands alone before the rack comes in
 const INTRO_TIME = 1.35;   // s the rack takes to push through
-const TALLEST_SHELF = 350; // px, so a zoomed-in shelf always fits the screen
+const TALLEST_SHELF = 370; // px, so a zoomed-in shelf always fits the screen
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));

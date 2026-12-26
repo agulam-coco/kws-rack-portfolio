@@ -3,11 +3,11 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router/dom";
 import { Analytics } from "@vercel/analytics/react";
 import { router } from "./router";
-import { restoreLight } from "./lib/lights";
+import { startLight } from "./lib/lights";
 import "@fontsource-variable/archivo/standard.css";
 import "./styles/globals.css";
 
-restoreLight();
+startLight();
 
 createRoot(document.getElementById("root")!).render(
     <StrictMode>

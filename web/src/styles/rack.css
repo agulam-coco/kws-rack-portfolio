@@ -157,7 +157,7 @@
 .node {
     position: relative;
     width: 74px;
-    height: 258px;
+    height: 274px;
     display: flex;
     flex-direction: column;
     border-radius: 3px;
@@ -407,7 +407,8 @@
     all: unset;
     position: relative;
     flex: 1;
-    cursor: pointer;
+    cursor: grab;
+    touch-action: none; /* dragging a fader shouldn't scroll the page */
     -webkit-tap-highlight-color: transparent;
 }
 
@@ -418,6 +419,16 @@
     inset: 0 calc(50% - 1.5px);
     border-radius: 2px;
     background: #050505;
+}
+
+/* the first time you see the mixer, the faders run up and back once */
+.mixer.is-hinting .fader[aria-pressed="false"] .fader-cap { animation: fader-hint .9s cubic-bezier(.4, 0, .3, 1); }
+.mixer.is-hinting .fader:nth-child(3) .fader-cap { animation-delay: .1s; }
+.mixer.is-hinting .fader:nth-child(4) .fader-cap { animation-delay: .2s; }
+.mixer.is-hinting .fader:nth-child(5) .fader-cap { animation-delay: .3s; }
+
+@keyframes fader-hint {
+    45% { bottom: 62%; }
 }
 
 .fader-cap {
@@ -431,6 +442,7 @@
     transition: bottom .3s cubic-bezier(.3, 1.3, .5, 1);
 }
 
+.fader:active { cursor: grabbing; }
 .fader:hover .fader-cap { bottom: 9px; }
 .fader[aria-pressed="true"] .fader-cap { bottom: calc(100% - 13px); }
 .fader:focus-visible .fader-cap { outline: 2px solid #fff; outline-offset: 2px; }
@@ -446,7 +458,7 @@
 
 .project-target span { display: block; }
 .project-target .node-bottom, .project-target .knobs { display: flex; }
-.project-target .pi-face { display: grid; }
+.project-target .pi-face, .project-target .power { display: grid; }
 .project-target.node { display: flex; }
 
 .project-target:focus-visible {
@@ -462,15 +474,21 @@
 /* ---------- bottom ---------- */
 .bottom { margin-bottom: 0; }
 
-.grille {
+.dots {
+    all: unset;
+    display: block;
+    width: 400px;
     height: 104px;
-    margin-right: 30px;
-    background:
-        radial-gradient(circle, #1a1a1a 4px, transparent 4.6px) 0 0 / 14px 24px,
-        radial-gradient(circle, #1a1a1a 4px, transparent 4.6px) 7px 12px / 14px 24px;
+    border-radius: 4px;
+    background: #0c0c0d;
+    overflow: hidden;
+    cursor: pointer;
 }
 
+.dots canvas { display: block; width: 100%; height: 100%; }
+.dots:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
 .bottom .rj45 {
-    right: 72px;
+    right: 60px;
     top: 44%;
 }

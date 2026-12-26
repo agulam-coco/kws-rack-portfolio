@@ -12,6 +12,7 @@ export default function Panels() {
     const [stage, setStage] = useState(cameraState.stage);
     useEffect(() => onStageChange(setStage), []);
     const here = stages[stage].id;
+    useEffect(() => { if (here === "home") setActive(null); }, [here]);
 
     return (
         <div className="panels">
@@ -68,9 +69,15 @@ function Contact({ open }: { open: boolean }) {
     ];
     return (
         <section {...props("contact", open)} aria-label="Contact">
-            <p className="note">
-                Interned at {experience.map((e) => `${e.org} (${e.when.toLowerCase()})`).join(" and ")}.
-            </p>
+            <ul className="jobs">
+                {experience.map((e) => (
+                    <li key={e.org}>
+                        <b>{e.org}</b>
+                        <span>{e.role}, {e.when.toLowerCase()}</span>
+                        <span>{e.did}</span>
+                    </li>
+                ))}
+            </ul>
             <ul className="names">
                 {links.map(([label, href]) => (
                     <li key={label} className="is-shown">

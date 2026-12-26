@@ -19,7 +19,7 @@ export const projects: Project[] = [
     {
         id: "watch-my-tokens", name: "Watch My Tokens", shelf: "nodes", color: "#e3342f",
         event: "ShellHacks 2026",
-        photo: "/media/projects/watch-my-tokens/approve.webp", wall: "tokens", date: "October 2026",
+        photo: "/media/projects/watch-my-tokens/card.webp", wall: "tokens", date: "October 2026",
         summary: "A tiny screen on your monitor showing what your AI agents are doing, with a real button to approve risky actions.",
         tags: ["ESP32-C3", "Hardware", "Claude Code"],
         links: { github: "https://github.com/agulam-coco/watch-my-tokens" },
@@ -33,7 +33,7 @@ export const projects: Project[] = [
     },
     {
         id: "wifidar", name: "wifidar", shelf: "nodes", color: "#3b82f6",
-        photo: "/media/projects/wifidar/board.webp", wall: "wifidar", date: "December 2026",
+        photo: "/media/projects/wifidar/card.webp", wall: "wifidar", date: "December 2026",
         summary: "An ESP32 that streams Wi-Fi into Foxglove as a 3D radar, with a panel that sends commands back to the board.",
         tags: ["ESP32-C3", "Foxglove", "Python"],
         links: { github: "https://github.com/agulam-coco/wifidar" },
@@ -54,7 +54,7 @@ export const projects: Project[] = [
     },
     {
         id: "server-rack", name: "Server Rack", shelf: "builds", color: "#14b8a6",
-        photo: "/media/projects/server-rack/hero.webp", wall: "rack", date: "October 2026",
+        photo: "/media/projects/server-rack/card.webp", wall: "rack", date: "October 2026",
         summary: "My homelab and the rack this site is based on.",
         tags: ["Raspberry Pi", "Linux"],
     },

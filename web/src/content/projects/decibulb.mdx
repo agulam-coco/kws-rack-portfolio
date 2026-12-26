@@ -89,6 +89,8 @@ My bulbs are Govee H6008s. I was hoping to control them over Wi-Fi, but they don
 
 So I went with Bluetooth. It's completely local and doesn't care about the campus network. There's a `decibulb discover` command that finds every bulb, and `--blink` flashes each one so you can tell which is the desk lamp.
 
+![My room at night with one lamp blue, the desk lamp red and the floor lamp pink](/media/projects/decibulb/room.webp)
+
 With a config file saying which bulb is which, `decibulb run` connects to every bulb and listens to the board. I moved fader 1 and the desk lamp followed it.
 
 <video src="/media/projects/decibulb/color-sweep.mp4" poster="/media/projects/decibulb/color-sweep-poster.webp" autoPlay muted loop playsInline preload="metadata" className="wu-narrow" aria-label="Sliding the color fader on the R24 while the lamps change color" />

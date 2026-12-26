@@ -7,9 +7,9 @@
 /* One typeface for everything: Archivo. It gets its range from width and
    weight, so nothing needs a second font. Colors come from lib/lights.ts. */
 :root {
-    --field: #f7a8c4;
-    --ink: #5b0f1c;
-    --deep: #5b0f1c;
+    --field: #9fc2ea;
+    --ink: #10233f;
+    --deep: #10233f;
     --led: #5dff8a;
     --margin: max(14px, 1.3vw);
 }
@@ -25,6 +25,9 @@ body {
 }
 
 a { color: inherit; }
+/* no fading while a fader is being dragged, so the light follows your hand */
+.is-mixing body, .is-mixing .wall path { transition: none; }
+
 ::selection { background: var(--ink); color: var(--field); }
 
 :focus-visible {

@@ -32,8 +32,8 @@ export const ports: { label: string; stage: StageId; cable: string }[] = [
 ];
 
 export const experience = [
-    { org: "Mid City Engineering", role: "SWE Intern", when: "Summer 2026", did: "Next.js dashboards on Odoo, ESP32 display firmware" },
-    { org: "P3+Uplift", role: "SWE Intern", when: "Summer 2025", did: "TensorFlow CNN + AWS Lambda alerts for livestock feed" },
+    { org: "Mid City Engineering", role: "Software engineering intern", when: "Summer 2026", did: "Next.js dashboards on Odoo and ESP32 display firmware" },
+    { org: "P3+Uplift", role: "Software engineering intern", when: "Summer 2025", did: "A TensorFlow model and AWS alerts for livestock feed" },
 ];
 
 export const stack = ["C", "TypeScript", "Python", "ESP-IDF", "Next.js", "Linux"];

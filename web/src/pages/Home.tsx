@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
+import LightFader from "../components/LightFader";
 import Panels from "../components/Panels";
 import Rack from "../components/Rack";
 import { person } from "../data/site";
 import { useScene } from "../hooks/useScene";
 import { cameraState, onStageChange } from "../lib/cameraState";
-import { nextLight } from "../lib/lights";
 
 export default function Home() {
     const scene = useRef<HTMLElement>(null);
@@ -28,8 +28,8 @@ export default function Home() {
                         <a href={`mailto:${person.email}`}>Email</a>
                         <a href={person.github} target="_blank" rel="noopener noreferrer">GitHub</a>
                         <Link to="/quick">Quick view</Link>
-                        <button onClick={nextLight}>Lights</button>
                     </p>
+                    <LightFader />
                 </div>
                 <div className="rack-box"><Rack /></div>
                 <Panels />
