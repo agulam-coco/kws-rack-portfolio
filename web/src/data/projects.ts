@@ -5,6 +5,7 @@ export type Project = {
     color: string;
     event?: string;
     summary: string;
+    more: string;               // one or two short lines under the summary, beside the rack
     tags: string[];
     wall: string;               // the giant word at the top of the write-up (short is better)
     date: string;               // when the write-up went up
@@ -20,6 +21,7 @@ export const projects: Project[] = [
         event: "ShellHacks 2026",
         wall: "tokens", date: "October 2026",
         summary: "A tiny screen on your monitor showing what your AI agents are doing, with a real button to approve risky actions.",
+        more: "I built it with Robert Cifuentes at ShellHacks. Tap to approve, hold to deny.",
         tags: ["ESP32-C3", "Hardware", "Claude Code"],
         links: { github: "https://github.com/agulam-coco/watch-my-tokens" },
     },
@@ -27,6 +29,7 @@ export const projects: Project[] = [
         id: "decibulb", name: "decibulb", shelf: "nodes", color: "#ec4899",
         wall: "decibulb", date: "December 2026",
         summary: "An old MIDI mixer hooked up to a Raspberry Pi, so the faders control my room's lights.",
+        more: "It talks to the bulbs over Bluetooth, and it's open source so you can hook up your own mixer.",
         tags: ["Raspberry Pi", "Python", "MIDI", "Bluetooth"],
         links: { github: "https://github.com/agulam-coco/decibulb" },
     },
@@ -34,6 +37,7 @@ export const projects: Project[] = [
         id: "wifidar", name: "wifidar", shelf: "nodes", color: "#3b82f6",
         wall: "wifidar", date: "December 2026",
         summary: "An ESP32 that streams Wi-Fi into Foxglove as a 3D radar, with a panel that sends commands back to the board.",
+        more: "Taller bars mean stronger networks.",
         tags: ["ESP32-C3", "Foxglove", "Python"],
         links: { github: "https://github.com/agulam-coco/wifidar" },
     },
@@ -42,6 +46,7 @@ export const projects: Project[] = [
         event: "Grinnell College",
         wall: "freesound", date: "October 2026",
         summary: "Grinnell's student music group. I help run it and built the website.",
+        more: "It's been around since 1998. We put on shows, keep a practice room, and started Battle of the Bands.",
         tags: ["React", "Vite", "Express"],
         links: { live: "https://freesound.us.reclaim.cloud/" },
     },
@@ -49,12 +54,14 @@ export const projects: Project[] = [
         id: "guitars", name: "Music", shelf: "builds", color: "#a855f7",
         wall: "music", date: "October 2026",
         summary: "I play bass and guitar, mostly improv.",
+        more: "My main guitar is a Charvel I picked up in Chicago, but these days I mostly play bass.",
         tags: ["Bass", "Guitar", "Improv"],
     },
     {
         id: "server-rack", name: "Server Rack", shelf: "builds", color: "#14b8a6",
         wall: "rack", date: "October 2026",
         summary: "My homelab and the rack this site is based on.",
+        more: "3D printed, and it backs up my photos so I can drop iCloud.",
         tags: ["Raspberry Pi", "Linux"],
     },
 ];

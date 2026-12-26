@@ -100,9 +100,9 @@ function draw(tk: Token) {
 
     dotSize.value = 4.2 * dpr;
     camera.aspect = w / h;
-    // fit a ball of radius 1.62 whichever way the canvas is longer
+    // fit a ball of radius 1.75 whichever way the canvas is longer
     const half = Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.aspect);
-    camera.position.z = 1.62 / half;
+    camera.position.z = 1.75 / half;
     camera.updateProjectionMatrix();
 
     const { model, stand } = tk;

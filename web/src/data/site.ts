@@ -32,8 +32,17 @@ export const ports: { label: string; stage: StageId; cable: string }[] = [
 ];
 
 export const experience = [
-    { org: "Mid City Engineering", role: "Software engineering intern", when: "Summer 2026", did: "Next.js dashboards on Odoo and ESP32 display firmware" },
-    { org: "P3+Uplift", role: "Software engineering intern", when: "Summer 2025", did: "A TensorFlow model and AWS alerts for livestock feed" },
+    { org: "Mid City Engineering", role: "Software engineering intern", when: "Summer 2026", did: "Built two Next.js dashboards on Odoo that the CEO and about 15 other people use, and ESP32 firmware for a round display." },
+    { org: "P3+Uplift", role: "Software engineering intern", when: "Summer 2025", did: "Trained a TensorFlow model to spot livestock feed problems in photos, and built AWS alerts for the sensor data." },
 ];
+
+// the third column on the contact page
+export const school = {
+    name: "Grinnell College",
+    line: "CS and linguistics, class of 2028",
+    more: "I help run Freesound, the student music group, and do outreach for ColorStack.",
+};
+
+export const looking = "Looking for a software internship for summer 2027.";
 
 export const stack = ["C", "TypeScript", "Python", "ESP-IDF", "Next.js", "Linux"];

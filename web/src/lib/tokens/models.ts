@@ -61,7 +61,7 @@ function watch(): Model {
     const ask = drawing(512, 512, (c) => {
         ring(c, MARK2, 0, Math.PI * 2, 24);
         c.fillStyle = MARK;
-        font(c, 82); c.fillText("APPROVE?", 256, 186);
+        font(c, 72); c.fillText("APPROVE?", 256, 192);
         font(c, 54, 600); c.fillText("git push", 256, 262);
         c.fillStyle = MARK2; c.beginPath(); c.roundRect(136, 312, 240, 88, 44); c.fill();
         c.fillStyle = "#00f"; font(c, 52, 750); c.fillText("approve", 256, 356);
@@ -353,7 +353,50 @@ function rack(): Model {
     };
 }
 
+// ---------- Contact: the end of the last cable, about to be plugged in ----------
+function plug(): Model {
+    const s = stage(0.3, -0.06);
+    // the jack
+    const jack = new Group();
+    s.add(box(0.62, 1.1, 1.1, 0.07), "ink", [0.31, 0, 0], jack);
+    s.add(box(0.06, 0.74, 0.8, 0.02), "paper", [0.0, -0.02, 0], jack);
+    s.add(box(0.04, 0.58, 0.66, 0.01), "dark", [-0.02, -0.04, 0], jack);
+    s.add(box(0.04, 0.12, 0.26, 0.01), "dark", [-0.02, 0.3, 0], jack);
+    const leds = [-0.42, 0.42].map((z) => s.add(box(0.04, 0.12, 0.18, 0.02), paint("pop", { lit: 0 }), [0, 0.45, z], jack));
+    // behind it: a wall plate's punch-down block, with the wires in their slots
+    s.add(box(0.3, 0.78, 0.82, 0.04), "light", [0.72, 0, 0], jack);
+    for (const y of [-0.24, 0.24]) for (let i = 0; i < 4; i++) {
+        s.add(box(0.12, 0.26, 0.06, 0.01), "dark", [0.84, y, -0.27 + i * 0.18], jack);
+        s.add(box(0.16, 0.06, 0.07, 0.02), i % 2 ? "pop" : "ink", [0.86, y, -0.27 + i * 0.18], jack);
+    }
+    s.add(box(0.06, 0.08, 0.5, 0.01), "pop", [0.86, 0, 0], jack);
+    s.spin.add(jack);
+
+    // the plug: clear body, eight contacts, the clip, a boot and the cable
+    const p = new Group();
+    s.add(box(0.95, 0.5, 0.6, 0.04), "light", [0, 0, 0], p);
+    for (let i = 0; i < 8; i++) s.add(box(0.36, 0.05, 0.04, 0.005), "pop", [0.28, -0.24, -0.231 + i * 0.066], p);
+    for (let i = 0; i < 8; i++) s.add(box(0.5, 0.02, 0.03, 0.004), i % 2 ? "pop" : "ink", [-0.12, 0.25, -0.231 + i * 0.066], p);
+    s.add(box(0.62, 0.05, 0.2, 0.02).rotateZ(-0.16), "light", [0.02, 0.36, 0], p);
+    s.add(box(0.5, 0.42, 0.46, 0.1), "pop", [-0.66, 0, 0], p);
+    for (let i = 0; i < 3; i++) s.add(box(0.05, 0.46, 0.5, 0.02), "ink", [-0.56 - i * 0.11, 0, 0], p);
+    s.add(new TubeGeometry(new CatmullRomCurve3([new Vector3(-0.85, 0, 0), new Vector3(-1.12, -0.02, 0), new Vector3(-1.3, -0.25, 0.05), new Vector3(-1.22, -0.55, 0.12), new Vector3(-0.92, -0.72, 0.1)]), 40, 0.12, 14), "pop", [0, 0, 0], p);
+    s.spin.add(p);
+    s.spin.position.y = 0.08;
+
+    return {
+        ...s,
+        update: (t, e) => {
+            // hovering clicks it in, and the link lights come on
+            const click = e * e * (3 - 2 * e);
+            jack.position.x = 0.5 - 0.12 * click;
+            p.position.x = -0.36 + Math.sin(t * 2) * 0.035 * (1 - e) + 0.32 * click;
+            leds.forEach((m, i) => { m.visible = e > 0.7 ? Math.sin(t * (i ? 17 : 3) + i) > -0.5 : i === 0 && Math.sin(t * 2) > 0.6; });
+        },
+    };
+}
+
 const makers: Record<string, () => Model> = {
-    "watch-my-tokens": watch, decibulb: mixer, wifidar: radar, freesound, guitars: guitar, "server-rack": rack,
+    "watch-my-tokens": watch, decibulb: mixer, wifidar: radar, freesound, guitars: guitar, "server-rack": rack, contact: plug,
 };
 export const build = (id: string) => (makers[id] ?? watch)();

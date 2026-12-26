@@ -3,6 +3,7 @@ import gsap from "gsap";
 import { ports, stages } from "../data/site";
 import { cameraState } from "../lib/cameraState";
 import { getActive, onActive } from "../lib/active";
+import { onHop } from "../lib/hops";
 import { isNarrow, reducedMotion } from "../lib/screen";
 
 const PHONE = isNarrow();
@@ -176,13 +177,14 @@ export default function Cables() {
         const offs: (() => void)[] = [];
 
         state.cables.forEach((c) => {
-            const node = rack.querySelector(`[data-jack="${c.id}"]`)?.closest<HTMLElement>(".node");
+            const node = rack.querySelector(`[data-jack="${c.id}"]`)?.closest<HTMLElement>(".project-target");
+            const rise = node?.classList.contains("node") ? LIFT : LIFT / 2;
             if (!node) return;
             const paths = root.querySelectorAll<SVGPathElement>(`[data-cable="${c.id}"] path, path[data-shadow="${c.id}"]`);
             const plug = root.querySelector<SVGGElement>(`[data-plug-end="${c.id}"]`);
-            const s = { lift: 0 };
+            const s = { lift: 0, hop: 0 };
             const draw = () => {
-                const b = c.build(s.lift);
+                const b = c.build(s.lift + s.hop);
                 paths.forEach((p) => p.setAttribute("d", b.d));
                 plug?.setAttribute("transform", plugTransform(b.end));
             };
@@ -193,12 +195,14 @@ export default function Cables() {
                 const now = getActive() === c.id;
                 if (now === up) return;
                 up = now;
-                to(up ? LIFT : 0);
+                to(up ? rise : 0);
             };
             const off = onActive(sync);
             sync();
+            const offHop = onHop(c.id, (y) => { s.hop = y; draw(); });
             offs.push(() => {
                 off();
+                offHop();
                 gsap.killTweensOf(s);
             });
         });
