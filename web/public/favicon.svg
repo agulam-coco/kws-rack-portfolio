@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- a tiny rack between two dark letters, on the blue light -->
-  <rect width="32" height="32" rx="6" fill="#9fc2ea"/>
-  <path fill="#10233f" d="M3 5h5v22H3zM24 5h5v22h-5z"/>
+  <!-- a tiny rack between two dark letters, on the pink light -->
+  <rect width="32" height="32" rx="6" fill="#f7a8c4"/>
+  <path fill="#5b0f1c" d="M3 5h5v22H3zM24 5h5v22h-5z"/>
   <rect x="10" y="5" width="12" height="22" rx="1.5" fill="#111"/>
   <path fill="#f3f1ed" d="M11.5 7h9v5h-9zM11.5 13.5h9v5h-9zM11.5 20h9v5h-9z"/>
 </svg>

@@ -1,5 +1,5 @@
-import { Color, Group, PerspectiveCamera, Scene, WebGLRenderer } from "three";
-import { getBlend, lights } from "../lights";
+import { Color, Group, PerspectiveCamera, Raycaster, Scene, Vector2, WebGLRenderer } from "three";
+import { currentLight, getBlend, lights, setLight } from "../lights";
 import { reducedMotion } from "../screen";
 import { dotSize, palette, type Role } from "./ink";
 import { build, type Model } from "./models";
@@ -10,6 +10,9 @@ import { build, type Model } from "./models";
 export type Handle = {
     show: (on: boolean) => void;  // grow in or shrink away
     play: (on: boolean) => void;  // the hover move
+    aim: (x: number, y: number) => void; // where the mouse is, in page pixels
+    // pressing the button on the screen: true if that's what was pressed
+    approve: (x: number, y: number, then: () => void) => boolean;
     remove: () => void;
 };
 
@@ -21,10 +24,15 @@ type Token = {
     angle: number; speed: number; aim: number;
     auto: number;    // phones: time left of the move it does by itself
     armed: boolean;
+    mouse: { x: number; y: number } | null;
+    approved: { light: number; at: number; lit: boolean; then: () => void } | null;
 };
 
 const SPIN = 0.75;      // radians a second while idle
 const FULL = Math.PI * 2;
+const BLINK = 0.11;     // s per blink after you approve
+const LIGHTS_AT = 0.66; // s until the lights change
+const LEAVE_AT = 1.25;  // s until the write-up opens
 
 const tokens = new Set<Token>();
 let renderer: WebGLRenderer | null = null;
@@ -59,13 +67,42 @@ function start() {
     } catch { failed = true; }
 }
 
+// ---------- the question on the Watch My Tokens screen ----------
+const ray = new Raycaster(), spot = new Vector2();
+
+function overButton(tk: Token, at: { x: number; y: number } | null) {
+    const ask = tk.model.ask;
+    if (!ask || !at || tk.energy < 0.6) return false; // it has to be asking
+    const r = tk.el.getBoundingClientRect();
+    spot.set(((at.x - r.left) / r.width) * 2 - 1, 1 - ((at.y - r.top) / r.height) * 2);
+    place(tk);
+    tk.model.scene.updateMatrixWorld();
+    ray.setFromCamera(spot, camera);
+    const uv = ray.intersectObject(ask.glass)[0]?.uv;
+    return !!uv && ask.onButton(uv.x, uv.y);
+}
+
+function question(tk: Token) {
+    const ask = tk.model.ask;
+    if (!ask) return;
+    const yes = tk.approved;
+    if (!yes) {
+        const next = lights[(currentLight() + 1) % lights.length].id;
+        return ask.show(next, overButton(tk, tk.mouse) ? "over" : "idle");
+    }
+    const age = time - yes.at;
+    ask.show(lights[yes.light].id, age < LIGHTS_AT && Math.floor(age / BLINK) % 2 === 1 ? "off" : "on");
+    if (age > LIGHTS_AT && !yes.lit) { yes.lit = true; setLight(yes.light); }
+    if (age > LEAVE_AT) { tk.approved = null; yes.then(); }
+}
+
 function step(tk: Token, dt: number) {
     const still = reducedMotion();
     tk.size += ((tk.shown ? 1 : 0) - tk.size) * (1 - Math.exp(-dt * (tk.shown ? 7 : 16)));
     if (!tk.shown && tk.size < 0.02) tk.size = 0;
 
     if (tk.auto > 0) tk.auto -= dt;
-    const play = (tk.playing || tk.auto > 0) && !still;
+    const play = (tk.playing || tk.auto > 0 || tk.approved !== null) && !still;
     tk.energy += ((play ? 1 : 0) - tk.energy) * (1 - Math.exp(-dt * 6));
 
     if (still) tk.angle = 0.45;
@@ -100,21 +137,25 @@ function draw(tk: Token) {
     r.setScissor(0, 0, w, h);
 
     dotSize.value = 4.2 * dpr;
-    camera.aspect = w / h;
-    // as close as it can get without the token leaving the canvas mid-spin
-    const half = Math.tan((camera.fov * Math.PI) / 360);
-    const [across, up] = tk.model.fit;
-    camera.position.z = Math.max(across / (half * camera.aspect), up / half);
-    camera.updateProjectionMatrix();
-
+    place(tk);
     const { model, stand } = tk;
     const bob = reducedMotion() ? 0 : Math.sin(time * 1.6) * 0.045;
     stand.scale.setScalar(Math.max(0.001, tk.size * (1 + tk.energy * 0.05)));
     stand.position.y = bob;
     model.spin.rotation.y = tk.angle;
     model.update(time, tk.energy);
+    question(tk);
     r.render(model.scene, camera);
     tk.ctx.drawImage(big, 0, big.height - h, w, h, 0, 0, w, h);
+}
+
+function place(tk: Token) {
+    camera.aspect = tk.el.width / tk.el.height;
+    // as close as it can get without the token leaving the canvas mid-spin
+    const half = Math.tan((camera.fov * Math.PI) / 360);
+    const [across, up] = tk.model.fit;
+    camera.position.z = Math.max(across / (half * camera.aspect), up / half);
+    camera.updateProjectionMatrix();
 }
 
 function loop(now: number) {
@@ -146,7 +187,7 @@ export function mount(el: HTMLCanvasElement, id: string, phone: boolean): Handle
     scene.add(stand);
     const tk: Token = {
         el, ctx, model, stand, shown: false, playing: false, visible: false,
-        size: 0, energy: 0, angle: -2.6, speed: SPIN, aim: -1, auto: 0, armed: true,
+        size: 0, energy: 0, angle: -2.6, speed: SPIN, aim: -1, auto: 0, armed: true, mouse: null, approved: null,
     };
     tokens.add(tk);
 
@@ -156,7 +197,7 @@ export function mount(el: HTMLCanvasElement, id: string, phone: boolean): Handle
     // no hover on phones, so a token does its move once as it reaches the middle
     const middle = phone ? new IntersectionObserver(([e]) => {
         if (!e.isIntersecting) { tk.armed = true; return; }
-        if (tk.armed) { tk.armed = false; tk.auto = 2.6; }
+        if (tk.armed) { tk.armed = false; tk.auto = model.ask ? 7 : 2.6; } // longer when there is a button to press
     }, { rootMargin: "-46% 0px -46% 0px" }) : null;
     middle?.observe(el);
 
@@ -167,7 +208,15 @@ export function mount(el: HTMLCanvasElement, id: string, phone: boolean): Handle
             if (on) wake(); else tk.playing = false;
             el.style.pointerEvents = on ? "" : "none";
         },
-        play: (on) => { tk.playing = on; wake(); },
+        play: (on) => { tk.playing = on; if (!on) tk.mouse = null; wake(); },
+        aim: (x, y) => { tk.mouse = { x, y }; },
+        approve: (x, y, then) => {
+            if (tk.approved) return true; // already on its way
+            if (!overButton(tk, { x, y })) return false;
+            tk.approved = { light: (currentLight() + 1) % lights.length, at: time, lit: false, then };
+            wake();
+            return true;
+        },
         remove: () => {
             tokens.delete(tk);
             seen.disconnect();
