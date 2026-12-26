@@ -1,23 +1,32 @@
-import { useEffect, useState, type ComponentType, type CSSProperties } from "react";
+import { useEffect, useState, type AnchorHTMLAttributes, type ComponentType, type CSSProperties } from "react";
 import { Link, useParams } from "react-router";
-import { getProject } from "../data/projects";
+import { getProject, projects } from "../data/projects";
 import { person } from "../data/site";
 import { loadWriteup } from "../lib/writeups";
 import NotFound from "./NotFound";
 
-// /projects/:slug. The header (name, event, tags, GitHub / live links) comes
-// from data/projects.ts, so each .mdx file is just the story.
+// links to other write-ups stay inside the site
+function A({ href = "", ...rest }: AnchorHTMLAttributes<HTMLAnchorElement>) {
+    return href.startsWith("/projects/") ? <Link to={href} {...rest} /> : <a href={href} {...rest} />;
+}
+const components = { a: A };
+
+type Mdx = ComponentType<{ components?: typeof components }>;
+
+// /projects/:slug. The header and footer come from data/projects.ts, so each
+// .mdx file is just the story.
 export default function ProjectPage() {
     const { slug = "" } = useParams();
     const project = getProject(slug);
     const load = loadWriteup(slug);
-    const [Content, setContent] = useState<ComponentType | null>(null);
+    const [Content, setContent] = useState<Mdx | null>(null);
 
     useEffect(() => {
+        window.scrollTo(0, 0);
         setContent(null);
         if (!load) return;
         let alive = true;
-        load().then((m) => { if (alive) setContent(() => m.default); });
+        load().then((m) => { if (alive) setContent(() => m.default as Mdx); });
         return () => { alive = false; };
     }, [load]);
 
@@ -39,26 +48,40 @@ export default function ProjectPage() {
 
     if (!project) return <NotFound />;
     const { github, live } = project.links ?? {};
+    const at = projects.indexOf(project);
+    const prev = projects[(at - 1 + projects.length) % projects.length];
+    const next = projects[(at + 1) % projects.length];
 
     return (
-        <main className="writeup" style={{ "--accent": project.color } as CSSProperties}>
-            <div className="wu-sheet">
-                <Link className="wu-back" to="/">← back</Link>
+        <main className="writeup">
+            {/* the project's name, so big it runs off the page */}
+            <p className="wu-wall" aria-hidden style={{ "--letters": project.wall.length } as CSSProperties}>{project.wall}</p>
 
-                <header className="wu-head">
-                    <h1>{project.name}</h1>
-                    <p className="wu-summary">{project.summary}</p>
-                    <p className="wu-meta">
-                        {[project.event, project.tags.join(", ")].filter(Boolean).join(" / ")}
-                        {live && <a href={live} target="_blank" rel="noopener noreferrer">live site ↗</a>}
-                        {github && <a href={github} target="_blank" rel="noopener noreferrer">github ↗</a>}
-                    </p>
-                </header>
+            <nav className="wu-nav">
+                <Link to="/">Back to the rack</Link>
+                {(live || github) && (
+                    <span>
+                        {live && <a href={live} target="_blank" rel="noopener noreferrer">Live site</a>}
+                        {github && <a href={github} target="_blank" rel="noopener noreferrer">GitHub</a>}
+                    </span>
+                )}
+            </nav>
 
-                <article className="wu-body">
-                    {load ? (Content ? <Content /> : null) : <p className="wu-soon">Write-up coming soon.</p>}
-                </article>
-            </div>
+            <header className="wu-head">
+                <img src={person.photo} alt="" width={64} height={64} />
+                <p>{person.name}</p>
+                <h1>{project.name}</h1>
+                <p>{project.date}</p>
+            </header>
+
+            <article className="wu-body">
+                {load ? (Content ? <Content components={components} /> : null) : <p>I haven't written this one up yet.</p>}
+            </article>
+
+            <footer className="wu-foot">
+                <Link to={`/projects/${prev.id}`}><span>Previous</span>{prev.name}</Link>
+                <Link to={`/projects/${next.id}`}><span>Next</span>{next.name}</Link>
+            </footer>
         </main>
     );
 }

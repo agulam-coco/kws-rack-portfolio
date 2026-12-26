@@ -1,16 +1,20 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { IS_PHONE as PHONE } from "../lib/intro";
 import gsap from "gsap";
 import { ports, stages } from "../data/site";
 import { cameraState } from "../lib/cameraState";
+import { getActive, onActive } from "../lib/active";
+import { onHop } from "../lib/hops";
+import { isNarrow, reducedMotion } from "../lib/screen";
 
-// One cable per port (HOME and the spare SFP have none).
+const PHONE = isNarrow();
+
+// One cable per port (Home has none).
 // Port order left to right = lane order in the bundle = exit order top to bottom.
 const IDS = ports.map((p) => p.cable).filter((c) => c && c !== "home");
 
 // plugs that go into the TOP of a device (cable arrives from above).
 // everything else is a front jack (cable hangs out the bottom of the plug).
-const TOP_ENTRY = new Set(["watch-my-tokens", "decibulb", "wifidar", "freesound", "builds"]);
+const TOP_ENTRY = new Set(["watch-my-tokens", "decibulb", "wifidar", "freesound", "guitars", "server-rack"]);
 
 // yellow loom with one green accent
 const YELLOW: [string, string] = ["#e3bb3c", "#8c6b10"];
@@ -19,7 +23,7 @@ const COLOR: Record<string, [string, string]> = { decibulb: GREEN };
 
 const GAP = 4.3;   // spacing between cables in the bundle
 const BOOT = 11;   // length of the rubber boot behind each plug
-const LIFT = -8;   // must match the translateY in .node:hover (rack-3d.css)
+const LIFT = -8;   // must match the lift on .node.is-active (rack.css)
 
 // ---------- packets ----------
 const POOL = 8;            // max packets on one cable at once
@@ -27,11 +31,9 @@ const FULL_SPEED = 2600;   // scroll speed (px/s) that counts as "flat out"
 
 // which cables carry the traffic when you're heading to each stage
 const STAGE_CABLES: Record<string, string[]> = {
-    overview: [],
-    network: IDS,
-    now: ["about"],
+    home: IDS,
     projects: ["watch-my-tokens", "decibulb", "wifidar", "freesound"],
-    builds: ["builds"],
+    builds: ["guitars", "server-rack"],
     contact: ["contact"],
 };
 
@@ -175,24 +177,32 @@ export default function Cables() {
         const offs: (() => void)[] = [];
 
         state.cables.forEach((c) => {
-            const node = rack.querySelector(`[data-jack="${c.id}"]`)?.closest<HTMLElement>(".node");
+            const node = rack.querySelector(`[data-jack="${c.id}"]`)?.closest<HTMLElement>(".project-target");
+            const rise = node?.classList.contains("node") ? LIFT : LIFT / 2;
             if (!node) return;
             const paths = root.querySelectorAll<SVGPathElement>(`[data-cable="${c.id}"] path, path[data-shadow="${c.id}"]`);
             const plug = root.querySelector<SVGGElement>(`[data-plug-end="${c.id}"]`);
-            const s = { lift: 0 };
+            const s = { lift: 0, hop: 0 };
             const draw = () => {
-                const b = c.build(s.lift);
+                const b = c.build(s.lift + s.hop);
                 paths.forEach((p) => p.setAttribute("d", b.d));
                 plug?.setAttribute("transform", plugTransform(b.end));
             };
             const to = (lift: number) => gsap.to(s, { lift, duration: 0.25, ease: "power2.out", overwrite: true, onUpdate: draw });
-            const enter = () => to(LIFT);
-            const leave = () => to(0);
-            node.addEventListener("pointerenter", enter);
-            node.addEventListener("pointerleave", leave);
+            // follows the drive whether you point at it or at its name
+            let up = false;
+            const sync = () => {
+                const now = getActive() === c.id;
+                if (now === up) return;
+                up = now;
+                to(up ? rise : 0);
+            };
+            const off = onActive(sync);
+            sync();
+            const offHop = onHop(c.id, (y) => { s.hop = y; draw(); });
             offs.push(() => {
-                node.removeEventListener("pointerenter", enter);
-                node.removeEventListener("pointerleave", leave);
+                off();
+                offHop();
                 gsap.killTweensOf(s);
             });
         });
@@ -203,7 +213,7 @@ export default function Cables() {
     useLayoutEffect(() => {
         const root = svg.current;
         if (!root || !state.cables.length) return;
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        if (reducedMotion()) return;
 
         type Packet = { g: SVGGElement; halo: SVGPathElement; trail: SVGPathElement; head: SVGPathElement; alive: boolean; pos: number; speed: number; dir: 1 | -1; len: number; big: boolean; t0: number; dur: number }; const lines = state.cables.map((c) => {
             const g = root.querySelector<SVGGElement>(`[data-cable="${c.id}"]`)!;

@@ -1,232 +1,204 @@
-/* ---------- write-up pages (/projects/:slug) ----------
-   Plain paper, one column, serif text. The only color is the project's
-   accent on links. */
+/* ---------- write-ups (/projects/:slug) ----------
+   White paper, one narrow column in the middle, and pictures that step out
+   past it. The light you picked on the rack tints the top and fills the foot. */
 .writeup {
-    --accent: var(--led);
-    --paper: #ece3d4;
-    --ink: #24201b;
-    --ink-soft: rgba(36, 32, 27, .74);
-    --serif: "Newsreader Variable", Georgia, serif;
-
+    --col: 560px;
+    --wide: 860px;
+    position: relative;
     min-height: 100vh;
-    background: var(--paper);
-    color: var(--ink);
-    color-scheme: light;
+    overflow-x: clip;
+    background: #fff;
+    color: var(--deep);
 }
 
-.writeup ::selection {
-    background: color-mix(in srgb, var(--accent) 35%, transparent);
+.wu-wall {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    margin: 0;
+    /* fills the page edge to edge whatever the word is, and the top is cut off */
+    font-size: min(calc(200vw / var(--letters)), 46vw);
+    font-stretch: 100%;
+    font-weight: 850;
+    line-height: .74;
+    letter-spacing: -.03em;
+    white-space: nowrap;
+    color: color-mix(in srgb, var(--field) 26%, #fff);
+    transform: translate(-50%, -22%);
+    pointer-events: none;
+    user-select: none;
 }
 
-.wu-sheet {
-    max-width: 620px;
-    margin: 0 auto;
-    padding: 40px 24px 140px;
+.wu-nav {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding: var(--margin);
 }
 
-.wu-back {
-    font: 12px var(--font-mono);
-    color: var(--ink-soft);
-    text-decoration: none;
+.wu-nav span { display: flex; gap: 22px; }
+
+.wu-nav a, .wu-body a, .qv-links a {
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
 }
 
-.wu-back:hover,
-.wu-back:focus-visible {
-    color: var(--ink);
-}
+.wu-nav a:hover, .wu-body a:hover, .qv-links a:hover { text-decoration-thickness: 3px; }
 
 /* ----- header ----- */
 .wu-head {
-    margin: 80px 0 56px;
+    position: relative;
+    max-width: var(--wide);
+    margin: 28px auto 0;
+    padding: 0 20px;
+    text-align: center;
 }
+
+.wu-head img {
+    display: block;
+    margin: 0 auto 10px;
+    border-radius: 50%;
+}
+
+.wu-head p { margin: 0; }
 
 .wu-head h1 {
-    margin: 0;
-    font: 400 48px/1.1 var(--serif);
-    letter-spacing: -.015em;
+    margin: 34px 0 26px;
+    font-size: clamp(52px, 8vw, 112px);
+    font-stretch: 62%;
+    font-weight: 850;
+    line-height: .92;
+    text-wrap: balance;
 }
 
-.wu-summary {
-    margin: 12px 0 0;
-    font: italic 400 20px/1.45 var(--serif);
-    color: var(--ink-soft);
-}
-
-.wu-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 18px;
-    margin: 20px 0 0;
-    font: 12px/1.6 var(--font-mono);
-    color: var(--ink-soft);
-}
-
-.wu-meta a,
-.wu-body a {
-    color: var(--ink);
-    text-decoration: underline;
-    text-decoration-color: var(--accent);
-    text-decoration-thickness: 2px;
-    text-underline-offset: 3px;
-    text-decoration-skip-ink: none;
-    /* solid line, even under g, y, p */
-}
-
-/* ----- the MDX body ----- */
+/* ----- the story ----- */
 .wu-body {
-    font: 400 19px/1.65 var(--serif);
+    position: relative;
+    max-width: calc(var(--col) + 40px);
+    margin: 0 auto;
+    padding: 84px 20px 120px;
+    font-size: 18px;
+    line-height: 1.62;
 }
 
-.wu-body> :first-child {
-    margin-top: 0;
-}
+.wu-body > :first-child { margin-top: 0; }
 
+.wu-body p, .wu-body ul, .wu-body ol { margin: 0 0 24px; }
+.wu-body ul, .wu-body ol { padding-left: 1.2em; }
+.wu-body li { margin-bottom: 8px; }
+.wu-body strong { font-weight: 650; }
+
+/* a heading is only the first line of the next part, in bold */
 .wu-body h2 {
-    margin: 48px 0 12px;
-    font: 500 24px/1.3 var(--serif);
-}
-
-.wu-body h3 {
-    margin: 32px 0 8px;
-    font: italic 500 20px/1.3 var(--serif);
-}
-
-.wu-body p,
-.wu-body ul,
-.wu-body ol {
-    margin: 0 0 20px;
-}
-
-.wu-body li {
-    margin-bottom: 6px;
-}
-
-.wu-body strong {
-    font-weight: 600;
-}
-
-.wu-body img,
-.wu-body video {
-    display: block;
-    width: 100%;
-    margin: 32px 0;
+    margin: 64px 0 4px;
+    font-size: inherit;
+    font-weight: 700;
+    line-height: inherit;
 }
 
 .wu-body blockquote {
-    margin: 28px 0;
-    padding-left: 18px;
-    border-left: 2px solid var(--ink);
-    font-style: italic;
-    color: var(--ink-soft);
+    width: min(720px, 100vw - 40px);
+    margin: 72px 0 72px 50%;
+    transform: translateX(-50%);
+    text-align: center;
+    font-size: clamp(30px, 4.4vw, 50px);
+    font-stretch: 62%;
+    font-weight: 700;
+    line-height: 1.04;
+    text-wrap: balance;
 }
 
+.wu-body blockquote p { margin: 0; }
+
 .wu-body code {
-    font: .82em var(--font-mono);
+    font: .88em ui-monospace, Menlo, Consolas, monospace;
 }
 
 .wu-body pre {
-    margin: 28px 0;
+    margin: 0 0 24px;
     padding: 16px 18px;
     overflow-x: auto;
-    background: rgba(36, 32, 27, .06);
+    background: color-mix(in srgb, var(--field) 16%, #fff);
     font-size: 15px;
-    line-height: 1.55;
+    line-height: 1.5;
 }
 
-.wu-body hr {
-    margin: 48px 0;
-    border: 0;
-    border-top: 1px solid rgba(36, 32, 27, .15);
+/* ----- pictures, wider than the words ----- */
+.wu-body p > img:only-child,
+.wu-body > img,
+.wu-body > video,
+.wu-body > figure,
+.wu-grid,
+.wu-gallery {
+    display: block;
+    width: min(var(--wide), 100vw - 40px);
+    margin: 52px 0 52px 50%;
+    transform: translateX(-50%);
 }
 
-.wu-soon {
-    font: 12px var(--font-mono);
-    color: var(--ink-soft);
-}
+.wu-body img, .wu-body video { max-width: none; }
+.wu-body figure img { display: block; width: 100%; }
 
-/* ----- photo grids and captions (used in .mdx with <div className="wu-grid wu-grid-2">) ----- */
-.wu-body figure {
-    margin: 32px 0;
-}
-
-.wu-body figure img {
-    margin: 0;
-}
+.wu-body > .wu-narrow { width: min(400px, 100vw - 40px); }
+.wu-body > .wu-logo { width: 200px; margin-top: 0; }
 
 .wu-body figcaption {
-    margin-top: 8px;
-    font: 12px var(--font-mono);
-    color: var(--ink-soft);
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 1.4;
 }
 
-/* a logo at the top of a write-up, small and left aligned */
-.wu-body .wu-logo {
-    width: 220px;
-    max-width: 60%;
-    margin: 0 0 28px;
-}
+.wu-body .wu-grid { display: grid; gap: 6px; }
+.wu-grid figure { margin: 0; }
+.wu-grid figure:has(figcaption) { margin-bottom: 14px; }
+.wu-grid img { aspect-ratio: 4 / 5; object-fit: cover; }
+.wu-grid-2 { grid-template-columns: 1fr 1fr; }
+.wu-grid-wide img { aspect-ratio: 4 / 3; }
 
-/* a single tall photo that shouldn't fill the whole column */
-.wu-body figure.wu-narrow,
-.wu-body video.wu-narrow {
-    max-width: 380px;
-}
+/* one tall picture on the left and two stacked beside it */
+.wu-grid-3 { grid-template-columns: 1fr 1fr; }
+.wu-grid-3 figure:first-child { grid-row: span 2; }
+.wu-grid-3 figure:first-child img { height: 100%; }
+.wu-grid-3 figure:not(:first-child) img { aspect-ratio: 5 / 4; }
 
-/* photo credit under a grid of someone else's photos */
-.wu-body .wu-credit {
-    margin: -20px 0 32px;
-    font: 12px var(--font-mono);
-    color: var(--ink-soft);
-}
+.wu-gallery { columns: 3 220px; column-gap: 6px; }
+.wu-body .wu-gallery img { display: block; width: 100%; margin: 0 0 6px; break-inside: avoid; }
 
-.wu-body figcaption a,
-.wu-body .wu-credit a {
-    color: inherit;
-}
-
-.wu-grid {
+/* ----- previous and next, lit by the same light ----- */
+.wu-foot {
     display: grid;
-    gap: 12px;
-    margin: 32px 0;
-}
-
-.wu-grid-2 {
     grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    padding: 34px var(--margin) 40px;
+    background: var(--field);
+    color: var(--ink);
+    transition: background-color .5s;
 }
 
-.wu-grid-3 {
-    grid-template-columns: repeat(3, 1fr);
+.wu-foot a {
+    font-size: clamp(34px, 6.1vw, 92px);
+    font-stretch: 62%;
+    font-weight: 850;
+    line-height: .92;
+    text-decoration: none;
 }
 
-.wu-grid figure {
-    margin: 0;
+.wu-foot a + a { text-align: right; }
+
+.wu-foot span {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 17px;
+    font-stretch: 100%;
+    font-weight: 400;
+    line-height: 1.3;
 }
 
-.wu-grid img {
-    aspect-ratio: 3 / 4;
-    object-fit: cover;
-}
+.wu-foot:hover a:not(:hover) { opacity: .45; }
 
-/* landscape photos in a grid */
-.wu-grid-wide img {
-    aspect-ratio: 4 / 3;
-}
-
-/* photo dump at the bottom of a write-up: wider than the text, masonry columns */
-.wu-gallery {
-    width: min(960px, calc(100vw - 48px));
-    margin: 32px 0 0 50%;
-    transform: translateX(-50%);
-    columns: 3 220px;
-    column-gap: 10px;
-}
-
-.wu-body .wu-gallery img {
-    margin: 0 0 10px;
-    break-inside: avoid;
-    transition: filter .3s ease;
-}
-
-.wu-body .wu-gallery img:hover {
-    filter: brightness(1.08);
+@media (max-width: 600px) {
+    .wu-wall { font-size: min(calc(176vw / var(--letters)), 52vw); }
+    .wu-body { padding-top: 56px; }
+    .wu-gallery { columns: 2; }
 }

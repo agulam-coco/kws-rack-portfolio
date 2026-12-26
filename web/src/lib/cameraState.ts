@@ -1,15 +1,12 @@
 import type Lenis from "lenis";
 import { stages } from "../data/site";
 
-// Shared, mutable state for the rack, written and read without re-renders.
-// - useRackCamera fills in progress, stage and goTo
-// - useLenis fills in lenis
-// - Cables fills in firePacket
+// Shared, mutable state for the scene, written and read without re-renders.
 export const cameraState: {
-    progress: number;                                       // 0 at the name plate, 1 at the contact panel
-    stage: number;                                          // index into stages of the unit in view
-    lenis: Lenis | null;                                    // smooth scroller (null with reduced motion)
-    goTo: (stageId: string, duration: number) => void;      // glide the camera to a stage
+    progress: number;                                        // 0 at the name, 1 at the contact panel
+    stage: number;                                           // index into stages of the shelf in view
+    lenis: Lenis | null;                                     // smooth scroller (null on phones / reduced motion)
+    goTo: (stageId: string, duration: number, project?: string) => void; // glide to a stage (phones: to the project)
     firePacket: (cableId: string, duration: number) => void; // send one big packet down a cable
 } = {
     progress: 0,
@@ -19,7 +16,6 @@ export const cameraState: {
     firePacket: () => { },
 };
 
-// ---------- stage changes (the HUD listens to these) ----------
 const listeners = new Set<(i: number) => void>();
 
 export function setStage(i: number) {
@@ -33,13 +29,11 @@ export function onStageChange(fn: (i: number) => void) {
     return () => { listeners.delete(fn); };
 }
 
-// ---------- jump to a stage, with a packet down the cable if there is one ----------
+// jump to a stage, with a packet down the cable if there is one
 export function jumpTo(stageId: string, cable?: string) {
-    // longer trips take a little longer, so far jumps don't feel like teleports
     const from = Math.round(cameraState.progress * (stages.length - 1));
     const to = stages.findIndex((s) => s.id === stageId);
     const duration = Math.min(2.2, 0.9 + 0.25 * Math.abs(to - from));
-
-    cameraState.goTo(stageId, duration);
+    cameraState.goTo(stageId, duration, cable);
     if (cable) cameraState.firePacket(cable, duration);
 }

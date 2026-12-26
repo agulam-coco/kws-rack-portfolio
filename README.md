@@ -1,6 +1,6 @@
 # kws-rack-portfolio
 
-My portfolio site, built as a server rack you scroll through. Each shelf is a section, and each drive is a project.
+My portfolio site. My name fills the page, and my server rack pushes through the middle of it. Scroll to go down the rack. Each drive is a project.
 
 **Live:** [jasonchigabatia.com](https://jasonchigabatia.com)
 
@@ -8,13 +8,17 @@ My portfolio site, built as a server rack you scroll through. Each shelf is a se
 
 ## Stack
 
-React 19, TypeScript, Vite, GSAP + ScrollTrigger, Lenis, Floating UI, MDX. Hosted on Vercel.
+React 19, TypeScript, Vite, GSAP, Lenis, three.js, MDX. Hosted on Vercel.
 
 ## How it works
 
-- On desktop, a scroll-driven camera moves down the rack and snaps to each shelf.
-- On phones, the rack scrolls natively and snaps, since JS-driven cameras stutter on iOS.
+- The letters are cut from Archivo at its narrowest and widest, and blended in between, so they squeeze without being squashed (`src/lib/nameShape.ts`, `npm run glyphs`).
+- On wide screens, scrolling moves the rack (`src/hooks/useScene.ts`). On phones it's a normal page.
+- After the boot screen, everything you can open on the rack hops at uneven times (`src/lib/hops.ts`).
 - The switch ports work as nav, and a packet runs down the cable to the shelf you picked.
+- The Watch My Tokens screen asks before it changes the lights. Press approve and it does, then opens the write-up.
+- The mixer's faders change the light, the way [decibulb](https://github.com/agulam-coco/decibulb) does in my room (`src/lib/lights.ts`).
+- Each project has a spinning 3D token, colored by the light that is on and shaded with printed dots (`src/lib/tokens`).
 - Each project has a write-up in `web/src/content/projects/*.mdx`.
 
 ## Run it

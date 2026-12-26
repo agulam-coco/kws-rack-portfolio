@@ -1,84 +1,77 @@
-import { useEffect, useState } from "react";
-import { experience, person, stack, stages } from "../../data/site";
-import { cameraState, onStageChange } from "../../lib/cameraState";
+import { useEffect, useRef } from "react";
+import { getProject } from "../../data/projects";
+import { experience, person } from "../../data/site";
+import { useActive } from "../../lib/active";
+import { jumpTo } from "../../lib/cameraState";
+import { toColumns } from "../../lib/dotFont";
+import { lights, useLight } from "../../lib/lights";
+import { isNarrow, reducedMotion } from "../../lib/screen";
 
-const CONTACT = stages.findIndex((s) => s.id === "contact");
+const W = 400, H = 104; // matches .dots in rack.css
+const PITCH = 8;        // px between dots
+const COLS = W / PITCH, ROWS = H / PITCH;
+const TOP = 3;          // rows above the text
+const STEP = 70;        // ms per one-dot step to the left
+const SHARP = 3;        // drawn at 3x, since the rack gets scaled up
 
-// The bottom panel is a hatch: the perforated grille lifts when the camera
-// lands here (and drops when you leave), and the pull tab lets you open or
-// close it by hand. Behind it: experience and links.
+const NEWS = [...experience.map((e) => `${e.org} ${e.when.slice(-4)}`), person.email].join("     ") + "     ";
+
+// A dot display. It scrolls where I've worked and how to reach me, in the
+// color of whichever light is on. Point at a project and it shows the name.
 export default function BottomPanel() {
-    const [open, setOpen] = useState(false);
+    const canvas = useRef<HTMLCanvasElement>(null);
+    const color = lights[useLight()].led;
+    const active = useActive();
+    const name = active && !isNarrow() ? getProject(active)?.name ?? "" : "";
+    const at = useRef(0); // how far the news has scrolled, kept when the color changes
 
     useEffect(() => {
-        let t = 0;
-        const sync = (i: number) => {
-            window.clearTimeout(t);
-            // wait a beat so the camera settles before the grille moves
-            if (i === CONTACT) t = window.setTimeout(() => setOpen(true), 350);
-            else setOpen(false);
-        };
-        sync(cameraState.stage);
-        const off = onStageChange(sync);
-        return () => { off(); window.clearTimeout(t); };
-    }, []);
+        const el = canvas.current!;
+        const ctx = el.getContext("2d")!;
+        const short = toColumns(name || (reducedMotion() ? "Jason" : ""));
+        const fixed = short.length > 0 && short.length <= COLS; // short enough to stand still
+        const cols = fixed ? short : toColumns(name ? `${name}   ` : NEWS);
+        const start = Math.floor((COLS - cols.length) / 2);
 
-    const links = [
-        { label: "email", href: `mailto:${person.email}` },
-        { label: "linkedin", href: person.linkedin },
-        { label: "github", href: person.github },
-        ...(person.resume ? [{ label: "resume", href: person.resume }] : []),
-    ];
+        const draw = (shift: number) => {
+            ctx.setTransform(SHARP, 0, 0, SHARP, 0, 0);
+            ctx.clearRect(0, 0, W, H);
+            const off = new Path2D(), on = new Path2D();
+            for (let c = 0; c < COLS; c++) {
+                const bits = (fixed ? cols[c - start] : cols[(c + shift) % cols.length]) ?? 0;
+                for (let r = 0; r < ROWS; r++) {
+                    const lit = r >= TOP && r < TOP + 7 && (bits >> (r - TOP)) & 1;
+                    const x = (c + 0.5) * PITCH, y = (r + 0.5) * PITCH, size = lit ? 3.3 : 2.3;
+                    const path = lit ? on : off;
+                    path.moveTo(x + size, y);
+                    path.arc(x, y, size, 0, Math.PI * 2);
+                }
+            }
+            ctx.fillStyle = "#232426";
+            ctx.fill(off);
+            ctx.fillStyle = color;
+            ctx.fill(on);
+        };
+
+        draw(at.current);
+        if (fixed) return;
+
+        // only runs while the display is on screen
+        let timer = 0;
+        const io = new IntersectionObserver(([e]) => {
+            window.clearInterval(timer);
+            if (e.isIntersecting) timer = window.setInterval(() => draw(++at.current), STEP);
+        });
+        io.observe(el);
+        return () => { io.disconnect(); window.clearInterval(timer); };
+    }, [color, name]);
 
     return (
         <section className="unit plate bottom" data-stage="contact">
-            <div className={`hatch${open ? " is-open" : ""}`}>
-                {/* inert while closed, so you can't tab into hidden links */}
-                <div className="behind" inert={!open}>
-                    <p className="behind-head">experience</p>
-                    <ul className="xp">
-                        {experience.map((e) => (
-                            <li key={e.org}>
-                                <b>{e.org}</b>
-                                <span>{e.role}</span>
-                                <em>{e.when}</em>
-                                <small>{e.did}</small>
-                            </li>
-                        ))}
-                    </ul>
-
-                    <p className="behind-head">stack</p>
-                    <p className="stack">{stack.join(", ")}</p>
-
-                    <ul className="contact-links">
-                        {links.map((l) => (
-                            <li key={l.label}>
-                                <a
-                                    className={l.label === "resume" ? "is-resume" : undefined}
-                                    href={l.href}
-                                    {...(l.label === "email" ? {} : { target: "_blank", rel: "noopener noreferrer" })}
-                                >
-                                    {l.label}{l.label === "resume" && " ↗"}
-                                </a>
-                            </li>
-                        ))}
-                    </ul>
-                </div>
-
-                {/* the grille, with a pull tab on its bottom edge */}
-                <div className="grille">
-                    <button
-                        className="latch"
-                        onClick={() => setOpen((o) => !o)}
-                        aria-expanded={open}
-                        aria-label={open ? "Close the contact panel" : "Pull to open the contact panel"}
-                    >
-                        {open ? "close" : "pull"}
-                    </button>
-                </div>
-            </div>
+            <button className="dots" aria-label="Go to contact" onClick={() => jumpTo("contact", "contact")}>
+                <canvas ref={canvas} width={W * SHARP} height={H * SHARP} />
+            </button>
             <span className="rj45" data-jack="contact" />
-            <span className="tag bottom-tag">PWR</span>
         </section>
     );
 }

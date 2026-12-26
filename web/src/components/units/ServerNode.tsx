@@ -1,9 +1,9 @@
 import type { Project } from "../../data/projects";
-import ProjectTarget from "../project/ProjectTarget";
+import ProjectTarget from "../ProjectTarget";
 
 export default function ServerNode({ project }: { project: Project }) {
     return (
-        <ProjectTarget project={project} className="node" style={{ "--accent": project.color } as React.CSSProperties}>
+        <ProjectTarget project={project} className="node">
             <span className="rj45" data-jack={project.id} />
 
             {/* top half: hex mesh vent with the name printed on it */}

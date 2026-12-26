@@ -1,102 +1,78 @@
 @import "./rack.css";
-@import "./rack-3d.css";
-@import "./room.css";
-@import "./loader.css";
 @import "./cables.css";
-@import "./preview.css";
-@import "./hud.css";
+@import "./scene.css";
+@import "./loader.css";
 @import "./writeup.css";
 @import "./quick.css";
-@import "./phone.css";
 
-/* typewriter font for labels, the LCD, the rail and the switch.
-   Self-hosted (not Google Fonts) so it always loads, phones included.
-   The headline/about font is Newsreader, same as the write-ups. */
-@font-face {
-    font-family: "Courier Prime";
-    font-weight: 400;
-    src: url("/fonts/courier-prime-400.woff2") format("woff2");
-    font-display: swap;
+/* One typeface for everything: Archivo. It gets its range from width and
+   weight, so nothing needs a second font. Colors come from lib/lights.ts. */
+:root {
+    --field: #f7a8c4;
+    --ink: #5b0f1c;
+    --deep: #5b0f1c;
+    --led: #5dff8a;
+    --margin: max(14px, 1.3vw);
 }
 
-@font-face {
-    font-family: "Courier Prime";
-    font-weight: 700;
-    src: url("/fonts/courier-prime-700.woff2") format("woff2");
-    font-display: swap;
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--field);
+    color: var(--ink);
+    font: 17px/1.4 "Archivo Variable", "Arial Narrow", Arial, sans-serif;
+    transition: background-color .5s, color .5s;
 }
 
-/* hand-lettered marker font, for the masking tape labels */
-@font-face {
-    font-family: "Permanent Marker";
-    src: url("/fonts/permanent-marker.woff2") format("woff2");
-    /* "block" so iPhones wait for the marker font instead of showing a fallback */
-    font-display: block;
+a { color: inherit; }
+/* no fading while a fader is being dragged, so the light follows your hand */
+.is-mixing body, .is-mixing .wall path { transition: none; }
+
+::selection { background: var(--ink); color: var(--field); }
+
+:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
 }
 
-
-/* text only screen readers hear */
 .sr-only {
     position: absolute;
     width: 1px;
     height: 1px;
+    margin: 0;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
 }
 
-:root {
-    --bg: #121110;
-    --text: #ece6dc;
-    --muted: #8d877d;
-    --green: #2fbf4a;
-    --led: #5dff8a;
-    --beige: #e9dccb;
-    --beige-dark: #d6c6b0;
-    --rail: #1b1b1b;
-    --ink: #2a2622;
-    /* masking tape + marker, for labels and "you are here" bits */
-    --tape: #e3d5b3;
-    --marker: #1d1b19;
-    --font-hand: "Permanent Marker", "Comic Sans MS", cursive;
-    /* torn ends, used as a clip-path on tape pieces */
-    --torn: polygon(0 6%, 3% 0, 50% 4%, 97% 0, 100% 5%, 99% 94%, 96% 100%, 50% 96%, 4% 100%, 1% 95%);
-    --font-display: "Newsreader Variable", Georgia, serif;
-    --font-mono: "Courier Prime", "Courier New", monospace;
-
-    /* film grain texture */
-    /* --noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); */
-    --noise: none;
-
-    /* screw head: highlight dot, dark head, soft shadow ring */
-    --screw: #6d6a66 0 1px, #1a1a1a 1.6px 3.4px, rgba(0, 0, 0, .28) 4px, transparent 5px;
-
-    /* plate = grain + 4 screws + print lines + lighting falloff */
-    --plate:
-        var(--noise),
-        radial-gradient(circle at 12px 12px, var(--screw)),
-        radial-gradient(circle at calc(100% - 12px) 12px, var(--screw)),
-        radial-gradient(circle at 12px calc(100% - 12px), var(--screw)),
-        radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), var(--screw)),
-        repeating-linear-gradient(0deg, rgba(0, 0, 0, .035) 0 1px, transparent 1px 3px),
-        linear-gradient(170deg, #f4e9da 0%, #e5d6c2 45%, #cbb9a0 100%);
-
-    color-scheme: dark;
+/* hidden until a keyboard user tabs to it */
+.skip-link {
+    position: fixed;
+    top: 12px;
+    left: 50%;
+    z-index: 20;
+    padding: 8px 14px;
+    background: var(--ink);
+    color: var(--field);
+    transform: translate(-50%, -300%);
 }
 
-* {
-    box-sizing: border-box;
+.skip-link:focus-visible { transform: translate(-50%, 0); }
+
+.lost {
+    min-height: 100vh;
+    padding: var(--margin);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
 }
 
-body {
+.lost h1 {
     margin: 0;
-    color: var(--text);
-    font-family: var(--font-display);
-    background:
-        radial-gradient(45% 55% at 50% 38%, rgba(255, 170, 90, .10) 0%, transparent 70%),
-        var(--bg);
-}
-
-a {
-    color: inherit;
+    max-width: 8ch;
+    font-size: clamp(64px, 17vw, 260px);
+    font-stretch: 62%;
+    font-weight: 850;
+    line-height: .86;
 }
