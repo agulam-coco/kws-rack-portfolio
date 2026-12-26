@@ -1,0 +1,64 @@
+/* ---------- the 3D rack (lib/rack3d) ----------
+   The canvas draws the hardware. The flat rack on top keeps its links, labels,
+   lights and dot display, and stops painting its own surfaces. */
+.rack-3d { position: absolute; pointer-events: none; }
+
+/* a thin shadow that stays close, so it never reaches the name beside it */
+.rack.is-3d::before {
+    content: "";
+    position: absolute;
+    inset: 40px 0 0;
+    border-radius: 5px;
+    box-shadow: 0 3px 7px rgba(0, 0, 0, .3);
+}
+
+.rack.is-3d .rack-back,
+.rack.is-3d .rail,
+.rack.is-3d .rack-handle,
+.rack.is-3d .slots,
+.rack.is-3d .node-band,
+.rack.is-3d .usb,
+.rack.is-3d .audio,
+.rack.is-3d .grille-cloth,
+.rack.is-3d .knob,
+.rack.is-3d .pi-vents,
+.rack.is-3d .fader::before { visibility: hidden; }
+
+.rack.is-3d .plate,
+.rack.is-3d .switch,
+.rack.is-3d .bay,
+.rack.is-3d .node,
+.rack.is-3d .node-top,
+.rack.is-3d .node-bottom,
+.rack.is-3d .amp,
+.rack.is-3d .pi,
+.rack.is-3d .oled,
+.rack.is-3d .mixer,
+.rack.is-3d .power,
+.rack.is-3d .rj45,
+.rack.is-3d .fader-cap {
+    background: transparent !important;
+    box-shadow: none;
+}
+
+.rack.is-3d .jack { background: transparent; box-shadow: none; }
+.rack.is-3d .port:hover .jack { box-shadow: 0 0 0 3px #f3f1ed; }
+
+/* lights and lettering sit on top of the 3D parts */
+.rack.is-3d .port-label,
+.rack.is-3d .jack .led,
+.rack.is-3d .node-name,
+.rack.is-3d .power .led,
+.rack.is-3d .jewel,
+.rack.is-3d .pi-leds,
+.rack.is-3d .mixer-screen,
+.rack.is-3d .dots { position: relative; z-index: 1; }
+.rack.is-3d .jack .led,
+.rack.is-3d .node-name { position: absolute; }
+
+/* the cables are 3D now; the glow and the packets still run along them */
+.rack.is-3d .cable-shadows,
+.rack.is-3d .cable > path:not(.cable-glow),
+.rack.is-3d .plug,
+.rack.is-3d .strap,
+.rack.is-3d .ring { visibility: hidden; }
