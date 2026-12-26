@@ -77,7 +77,8 @@ function step(tk: Token, dt: number) {
     } else {
         tk.aim = -1;
         // a new token arrives spinning fast and calms down
-        const want = SPIN + (1 - tk.size) * 9;
+        // it lingers on its front and hurries past its back, since the front explains it
+        const want = SPIN * (1.35 - Math.cos(tk.angle)) + (1 - tk.size) * 9;
         tk.speed += (want - tk.speed) * (1 - Math.exp(-dt * 4));
         tk.angle += tk.speed * dt;
     }
@@ -100,9 +101,10 @@ function draw(tk: Token) {
 
     dotSize.value = 4.2 * dpr;
     camera.aspect = w / h;
-    // fit a ball of radius 1.75 whichever way the canvas is longer
-    const half = Math.tan((camera.fov * Math.PI) / 360) * Math.min(1, camera.aspect);
-    camera.position.z = 1.75 / half;
+    // as close as it can get without the token leaving the canvas mid-spin
+    const half = Math.tan((camera.fov * Math.PI) / 360);
+    const [across, up] = tk.model.fit;
+    camera.position.z = Math.max(across / (half * camera.aspect), up / half);
     camera.updateProjectionMatrix();
 
     const { model, stand } = tk;
@@ -144,7 +146,7 @@ export function mount(el: HTMLCanvasElement, id: string, phone: boolean): Handle
     scene.add(stand);
     const tk: Token = {
         el, ctx, model, stand, shown: false, playing: false, visible: false,
-        size: 0, energy: 0, angle: 0.5, speed: SPIN, aim: -1, auto: 0, armed: true,
+        size: 0, energy: 0, angle: -2.6, speed: SPIN, aim: -1, auto: 0, armed: true,
     };
     tokens.add(tk);
 
@@ -160,6 +162,7 @@ export function mount(el: HTMLCanvasElement, id: string, phone: boolean): Handle
 
     return {
         show: (on) => {
+            if (on && !tk.shown && tk.size < 0.02) { tk.angle = -2.6; tk.speed = 6; } // so the arriving spin ends on the front
             tk.shown = on;
             if (on) wake(); else tk.playing = false;
             el.style.pointerEvents = on ? "" : "none";

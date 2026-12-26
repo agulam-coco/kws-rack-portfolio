@@ -38,3 +38,16 @@ export function pointAt(id: string, along: number) {
     waiting = id;
     timer = window.setTimeout(() => { waiting = null; setActive(id); }, REST);
 }
+
+// ---------- asked for by name ----------
+// A switch port leads to one project. The shelf you land on picks that one
+// instead of its first.
+let asked: { id: string; until: number } | null = null;
+export const askFor = (id: string) => { asked = { id, until: performance.now() + 3000 }; };
+export function takeAsked(ids: string[]): string | "elsewhere" | null {
+    if (!asked || performance.now() > asked.until) return asked = null;
+    if (!ids.includes(asked.id)) return "elsewhere"; // only passing by this shelf
+    const { id } = asked;
+    asked = null;
+    return id;
+}

@@ -16,12 +16,13 @@ export type Model = {
     spin: Group; // turned by the engine
     update: (t: number, e: number) => void;
     dispose: () => void;
+    fit: [across: number, up: number]; // half the room it needs, hover move included
 };
 
 const Z = new Vector3(0, 0, 1);
 type At = [number, number, number];
 
-function stage(tiltX: number, tiltZ = 0) {
+function stage(fit: Model["fit"], tiltX: number, tiltZ = 0) {
     const scene = new Scene(), lean = new Group(), spin = new Group();
     lean.rotation.set(tiltX, 0, tiltZ);
     lean.add(spin);
@@ -36,7 +37,7 @@ function stage(tiltX: number, tiltZ = 0) {
         o.geometry.dispose();
         (o.material as Material).dispose();
     });
-    return { scene, lean, spin, add, dispose };
+    return { scene, lean, spin, add, dispose, fit };
 }
 
 const box = (w: number, h: number, d: number, r = 0.03) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01));
@@ -45,7 +46,7 @@ const disc = (r: number, d: number, r2 = r, seg = 40) => new CylinderGeometry(r2
 
 // ---------- Watch My Tokens: the round ESP32 screen on its USB cable ----------
 function watch(): Model {
-    const s = stage(-0.08, -0.12);
+    const s = stage([1.35, 1.66], -0.08, -0.12);
     const ring = (c: CanvasRenderingContext2D, color: string, a: number, b: number, w: number) => {
         c.strokeStyle = color; c.lineWidth = w; c.lineCap = "round";
         c.beginPath(); c.arc(256, 256, 214, a, b); c.stroke();
@@ -69,8 +70,7 @@ function watch(): Model {
     const under = drawing(512, 512, (c) => {
         c.fillStyle = MARK;
         for (let i = 0; i < 9; i++) for (const x of [118, 394]) { c.beginPath(); c.arc(x, 136 + i * 30, 9, 0, 7); c.fill(); }
-        c.strokeStyle = MARK; c.lineWidth = 8; c.strokeRect(186, 176, 140, 140);
-        font(c, 40, 700); c.fillText("ESP32", 256, 232); c.fillText("C3", 256, 272);
+        c.strokeStyle = MARK; c.lineWidth = 8; c.strokeRect(186, 186, 140, 140); c.fillRect(222, 222, 68, 68);
     });
 
     const edge = [[0, -0.19], [0.88, -0.19], [0.97, -0.14], [1.01, -0.04], [1.01, 0.05], [0.97, 0.15], [0.9, 0.19], [0.87, 0.15], [0, 0.15]];
@@ -96,7 +96,7 @@ function watch(): Model {
 
 // ---------- decibulb: the Zoom R24 ----------
 function mixer(): Model {
-    const s = stage(0.34, -0.05);
+    const s = stage([1.95, 1.62], 0.34, -0.05);
     s.add(box(2.5, 1.62, 0.26, 0.06), "light");
     for (const x of [-1.29, 1.29]) s.add(box(0.13, 1.7, 0.36, 0.05), "dark", [x, 0, 0.02]);
     s.add(box(2.3, 0.28, 0.03, 0.01), "dark", [0, 0.3, 0.135]);
@@ -154,7 +154,7 @@ function mixer(): Model {
 
 // ---------- wifidar: the 3D radar, with the signal standing on it ----------
 function radar(): Model {
-    const s = stage(0.5);
+    const s = stage([1.85, 1.72], 0.5);
     s.add(new CylinderGeometry(1.36, 1.28, 0.13, 72), "ink", [0, -0.62, 0]);
     s.add(new TorusGeometry(1.36, 0.03, 8, 72).rotateX(Math.PI / 2), "paper", [0, -0.555, 0]);
     for (const r of [0.42, 0.78, 1.1]) s.add(new TorusGeometry(r, 0.012, 6, 64).rotateX(Math.PI / 2), "paper", [0, -0.55, 0]);
@@ -202,7 +202,7 @@ function radar(): Model {
 
 // ---------- Freesound: the logo, words on one side and the fish on the other ----------
 function freesound(): Model {
-    const s = stage(-0.06, 0.09);
+    const s = stage([1.7, 1.82], -0.06, 0.09);
     const words = picture("/media/tokens/freesound-front.png"), fish = picture("/media/tokens/freesound-back.png");
     const W = 1.92, H = 2.32;
     s.add(box(W, H, 0.34, 0.09), "ink");
@@ -230,7 +230,7 @@ function freesound(): Model {
 
 // ---------- Music: my Charvel ----------
 function guitar(): Model {
-    const s = stage(-0.05, -0.42);
+    const s = stage([1.45, 1.75], -0.05, -0.42);
     const g = new Group();
     g.position.y = -0.74;
     g.scale.setScalar(0.8);
@@ -294,7 +294,7 @@ function guitar(): Model {
 
 // ---------- Server Rack: the printed KWS rack on my desk ----------
 function rack(): Model {
-    const s = stage(0.26);
+    const s = stage([1.55, 1.6], 0.26);
     const W = 1.7, H = 1.9, D = 1.35;
     s.add(box(W - 0.1, H - 0.08, D - 0.1, 0.04), "dark");
     for (const y of [-H / 2, H / 2]) s.add(box(W + 0.14, 0.1, D + 0.04, 0.04), "light", [0, y, 0]);
@@ -355,7 +355,7 @@ function rack(): Model {
 
 // ---------- Contact: the end of the last cable, about to be plugged in ----------
 function plug(): Model {
-    const s = stage(0.3, -0.06);
+    const s = stage([1.9, 1.42], 0.3, -0.06);
     // the jack
     const jack = new Group();
     s.add(box(0.62, 1.1, 1.1, 0.07), "ink", [0.31, 0, 0], jack);

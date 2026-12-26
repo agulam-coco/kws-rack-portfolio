@@ -6,7 +6,7 @@ export const cameraState: {
     progress: number;                                        // 0 at the name, 1 at the contact panel
     stage: number;                                           // index into stages of the shelf in view
     lenis: Lenis | null;                                     // smooth scroller (null on phones / reduced motion)
-    goTo: (stageId: string, duration: number) => void;       // glide to a stage
+    goTo: (stageId: string, duration: number, project?: string) => void; // glide to a stage (phones: to the project)
     firePacket: (cableId: string, duration: number) => void; // send one big packet down a cable
 } = {
     progress: 0,
@@ -34,6 +34,6 @@ export function jumpTo(stageId: string, cable?: string) {
     const from = Math.round(cameraState.progress * (stages.length - 1));
     const to = stages.findIndex((s) => s.id === stageId);
     const duration = Math.min(2.2, 0.9 + 0.25 * Math.abs(to - from));
-    cameraState.goTo(stageId, duration);
+    cameraState.goTo(stageId, duration, cable);
     if (cable) cameraState.firePacket(cable, duration);
 }

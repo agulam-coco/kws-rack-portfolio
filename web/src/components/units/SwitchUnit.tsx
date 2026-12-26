@@ -1,5 +1,7 @@
-import { ports } from "../../data/site";
-import { jumpTo } from "../../lib/cameraState";
+import { getProject } from "../../data/projects";
+import { ports, stages } from "../../data/site";
+import { askFor, setActive } from "../../lib/active";
+import { cameraState, jumpTo } from "../../lib/cameraState";
 
 type Port = (typeof ports)[number];
 
@@ -11,6 +13,9 @@ export default function SwitchUnit() {
         void btn.offsetWidth;
         btn.classList.add("is-firing");
 
+        const there = stages[cameraState.stage].id === p.stage;
+        if (there && getProject(p.cable)) setActive(p.cable);
+        else if (getProject(p.cable)) askFor(p.cable);
         jumpTo(p.stage, p.cable);
     };
 
