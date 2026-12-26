@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { lights, mixLights, OFF, setLight, useLight } from "../../../lib/lights";
+import { currentLight, lights, mixLights, OFF, setLight, useLight } from "../../../lib/lights";
 import { reducedMotion } from "../../../lib/screen";
 
 let hinted = false; // the faders only show off once per visit
@@ -10,7 +10,8 @@ let hinted = false; // the faders only show off once per visit
 export default function MixerUnit() {
     const on = useLight();
     const box = useRef<HTMLDivElement>(null);
-    const grab = useRef({ y: 0, from: 0, moved: false });
+    // the drag in progress, in a ref so a quick flick is read before React redraws
+    const grab = useRef({ i: -1, id: -1, y: 0, from: 0, level: 0, moved: false });
     const [held, setHeld] = useState<{ i: number; level: number } | null>(null);
 
     // run the faders up and back when the mixer first comes into view
@@ -21,32 +22,53 @@ export default function MixerUnit() {
         const io = new IntersectionObserver(([e]) => {
             if (!e.isIntersecting) return;
             io.disconnect();
-            timer = window.setTimeout(() => { hinted = true; el.classList.add("is-hinting"); }, 900);
+            timer = window.setTimeout(() => {
+                hinted = true;
+                el.classList.add("is-hinting");
+                // take it off again, or a fader replays the run when it goes dark
+                timer = window.setTimeout(() => el.classList.remove("is-hinting"), 1300);
+            }, 900);
         }, { threshold: 1 });
         io.observe(el);
         return () => { io.disconnect(); window.clearTimeout(timer); };
     }, []);
 
-    const down = (i: number) => (e: PointerEvent<HTMLButtonElement>) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        grab.current = { y: e.clientY, from: i === on ? 1 : 0, moved: false };
+    // Let go of the fader being dragged and settle the lights. The release can
+    // go missing (a menu or another window takes the pointer), so several events
+    // lead here; only the first one counts.
+    const release = () => {
+        const g = grab.current;
+        if (g.i < 0) return;
+        if (g.moved) {
+            const lit = currentLight();
+            setLight(g.level > 0.5 ? g.i : g.i === lit ? OFF : lit);
+        }
+        g.i = -1;
+        setHeld(null);
     };
 
-    const move = (i: number) => (e: PointerEvent<HTMLButtonElement>) => {
-        if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    const down = (i: number) => (e: PointerEvent<HTMLButtonElement>) => {
+        release(); // one fader at a time
+        e.currentTarget.setPointerCapture(e.pointerId);
+        const from = i === currentLight() ? 1 : 0;
+        grab.current = { i, id: e.pointerId, y: e.clientY, from, level: from, moved: false };
+    };
+
+    const move = (e: PointerEvent<HTMLButtonElement>) => {
         const g = grab.current;
+        if (g.i < 0 || e.pointerId !== g.id) return;
+        if (e.buttons === 0) return release(); // let go somewhere we didn't hear it
         const dy = g.y - e.clientY;
         if (!g.moved && Math.abs(dy) < 3) return;
         g.moved = true;
-        const level = Math.max(0, Math.min(1, g.from + dy / (e.currentTarget.getBoundingClientRect().height * 0.8)));
-        setHeld({ i, level });
-        if (i === on) mixLights(OFF, i, level); // pulling the lit one down dims it
-        else mixLights(on, i, level);
+        g.level = Math.max(0, Math.min(1, g.from + dy / (e.currentTarget.getBoundingClientRect().height * 0.8)));
+        setHeld({ i: g.i, level: g.level });
+        if (g.i === on) mixLights(OFF, g.i, g.level); // pulling the lit one down dims it
+        else mixLights(on, g.i, g.level);
     };
 
-    const up = (i: number) => () => {
-        if (grab.current.moved && held) setLight(held.level > 0.5 ? i : i === on ? OFF : on);
-        setHeld(null);
+    const up = (e: PointerEvent<HTMLButtonElement>) => {
+        if (e.pointerId === grab.current.id) release();
     };
 
     return (
@@ -60,9 +82,10 @@ export default function MixerUnit() {
                         aria-label={i === OFF ? "Lights off" : `${l.id} light`}
                         aria-pressed={i === on}
                         onPointerDown={down(i)}
-                        onPointerMove={move(i)}
-                        onPointerUp={up(i)}
-                        onPointerCancel={up(i)}
+                        onPointerMove={move}
+                        onPointerUp={up}
+                        onPointerCancel={up}
+                        onLostPointerCapture={up}
                         onClick={() => { if (!grab.current.moved) setLight(i); grab.current.moved = false; }}
                     >
                         <i
