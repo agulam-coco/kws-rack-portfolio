@@ -2,8 +2,6 @@
     position: fixed;
     inset: 0;
     z-index: 100;
-    display: grid;
-    place-items: center;
     overflow: hidden;
     background: var(--field);
     transition: opacity .35s ease, visibility 0s linear .35s;
@@ -15,66 +13,8 @@
     pointer-events: none;
 }
 
-/* the cables run on below the drawing, to the bottom of the screen */
+/* drawn by lib/patchbay.ts */
 .bl {
-    width: min(94vw, 760px);
-    overflow: visible;
-    /* cables are a deeper shade of whatever color the page is */
-    --cord: color-mix(in oklab, var(--field), var(--ink) 38%);
-    --edge: color-mix(in oklab, var(--field), var(--ink) 68%);
-}
-
-.bl-case { fill: #3a3a3c; stroke: #5a5a5d; stroke-width: 2; }
-.bl-face { fill: #1c1c1e; }
-.bl-port { fill: #050505; stroke: #8b8b8f; stroke-width: 2; }
-.bl-num { fill: #a9a9ad; font-size: 8px; text-anchor: middle; }
-
-/* each cable starts off the bottom of the screen and pushes up into its port */
-.bl-cable {
-    visibility: hidden;
-    transform: translateY(100vh);
-}
-
-.bl-cable.is-in {
-    visibility: visible;
-    transform: none;
-    transition: transform .34s cubic-bezier(.3, .7, .35, 1.04);
-}
-
-.bl-edge, .bl-cord { fill: none; }
-.bl-edge { stroke: var(--edge); stroke-width: 17; }
-.bl-cord { stroke: var(--cord); stroke-width: 13; }
-.bl-plug { fill: color-mix(in oklab, var(--cord), white 45%); }
-.bl-boot { fill: var(--cord); stroke: var(--edge); stroke-width: 2; stroke-linejoin: round; }
-.bl-ribs { stroke: var(--edge); stroke-width: 2; }
-
-.bl-led { fill: #3b3b3e; }
-
-/* a moment after the click: flicker on, then keep blinking, no two in step */
-.bl-leds.is-on .link {
-    fill: #5dff8a;
-    filter: drop-shadow(0 0 3px #5dff8a);
-    animation: bl-flicker .3s steps(1) .36s both, bl-blink calc(1.3s + var(--i) * .11s) steps(1) .66s infinite;
-}
-
-.bl-leds.is-on .act {
-    fill: #ffb53d;
-    filter: drop-shadow(0 0 3px #ffb53d);
-    animation: bl-flicker .3s steps(1) .42s both, bl-blink calc(.31s + var(--i) * .047s) steps(1) .72s infinite;
-}
-
-@keyframes bl-flicker {
-    0%, 35%, 65% { opacity: .1; }
-    20%, 50%, 80%, 100% { opacity: 1; }
-}
-
-@keyframes bl-blink {
-    0% { opacity: 1; }
-    60% { opacity: .25; }
-    75% { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .bl-cable.is-in { transition: none; }
-    .bl-leds.is-on .bl-led { animation: none; }
+    width: 100%;
+    height: 100%;
 }

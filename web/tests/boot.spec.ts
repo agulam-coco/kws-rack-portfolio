@@ -1,18 +1,20 @@
 import { expect, open, test } from "./helpers";
 
-test("the boot screen patches all eight ports, left to right, then goes away", async ({ page }) => {
+test("the boot screen patches all eight ports one at a time, then goes away", async ({ page }) => {
     await page.goto("/");
-    const cables = page.locator(".bl-cable");
-    await expect(cables).toHaveCount(8);
-    // watch the order they go in
-    await page.waitForFunction(() => {
-        const inPlace = [...document.querySelectorAll(".bl-cable")].map((c) => c.classList.contains("is-in"));
-        const count = inPlace.filter(Boolean).length;
-        if (inPlace.indexOf(false) !== -1 && inPlace.indexOf(false) < count) throw new Error("out of order");
-        return count === 8;
-    }, undefined, { polling: 20 });
-    await expect(page.locator(".bl-leds.is-on")).toHaveCount(8);
-    await expect(page.locator(".loader")).toHaveClass(/is-done/);
+    const loader = page.locator(".loader");
+    // every count it passes through, noted inside the page so none are missed
+    const counts = await loader.evaluate((el) => new Promise<number[]>((done) => {
+        const seen = [Number(el.getAttribute("data-plugged"))];
+        new MutationObserver(() => {
+            const n = Number(el.getAttribute("data-plugged"));
+            if (n !== seen.at(-1)) seen.push(n);
+            if (n === 8) done(seen);
+        }).observe(el, { attributeFilter: ["data-plugged"] });
+    }));
+    expect(counts.slice(1).every((n, i) => n === counts[i] + 1), `went ${counts}`).toBe(true);
+    await expect(loader.locator("canvas")).toBeVisible();
+    await expect(loader).toHaveClass(/is-done/);
 });
 
 test("the light you pick is still on when you come back", async ({ page }) => {
