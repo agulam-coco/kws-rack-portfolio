@@ -1,7 +1,7 @@
 import {
     ACESFilmicToneMapping, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight,
     ExtrudeGeometry, Group, HemisphereLight, Mesh, MeshStandardMaterial, type MeshStandardMaterialParameters,
-    PCFShadowMap, PerspectiveCamera, Scene, Shape, 
+    PCFShadowMap, PerspectiveCamera, Scene, Shape,
     TubeGeometry, Vector3, WebGLRenderer,
 } from "three";
 import { getBlend, lights } from "../lights";
@@ -45,7 +45,6 @@ export function rack3d(rack: HTMLElement) {
     const hole = () => mat("hole", { color: "#060606", roughness: 1 });
     const brass = () => mat("brass", { color: "#c49a52", metalness: 0.75, roughness: 0.45 });
     const steel = () => mat("steel", { color: "#2b2b2d", metalness: 0.55, roughness: 0.55 });
-
     const alloy = () => mat("alloy", { color: "#8d9096", metalness: 0.45, roughness: 0.55 }); // port shells
 
     // ---------- the camera and the room's light ----------

@@ -7,7 +7,7 @@ export const EMAIL = "chigabat@grinnell.edu";
 export const GITHUB = "https://github.com/agulam-coco";
 export const LINKEDIN = "https://linkedin.com/in/jason-chigabatia";
 
-export type Expected = { id: string; name: string; github?: string; live?: string };
+type Expected = { id: string; name: string; github?: string; live?: string };
 
 export const PROJECTS: Expected[] = [
     { id: "watch-my-tokens", name: "Watch My Tokens", github: `${GITHUB}/watch-my-tokens` },

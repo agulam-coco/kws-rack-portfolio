@@ -1,17 +1,14 @@
-import type Lenis from "lenis";
 import { stages } from "../data/site";
 
 // Shared, mutable state for the scene, written and read without re-renders.
 export const cameraState: {
     progress: number;                                        // 0 at the name, 1 at the contact panel
     stage: number;                                           // index into stages of the shelf in view
-    lenis: Lenis | null;                                     // smooth scroller (null on phones / reduced motion)
     goTo: (stageId: string, duration: number, project?: string) => void; // glide to a stage (phones: to the project)
     firePacket: (cableId: string, duration: number) => void; // send one big packet down a cable
 } = {
     progress: 0,
     stage: 0,
-    lenis: null,
     goTo: () => { },
     firePacket: () => { },
 };

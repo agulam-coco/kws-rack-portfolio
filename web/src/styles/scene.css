@@ -11,7 +11,6 @@
 .strip-links {
     display: flex;
     flex-wrap: wrap;
-    justify-content: flex-start;
     gap: 4px 22px;
 }
 
@@ -55,16 +54,7 @@
 }
 .about { display: block; }
 .about u { white-space: nowrap; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-.names a:hover /* the size between a name and a caption */
-.about, .jobs span {
-    font-size: var(--say);
-    font-weight: 500;
-    font-stretch: 84%;
-    line-height: 1.16;
-    text-wrap: pretty;
-}
-.about { display: block; }
-.about u { white-space: nowrap; text-decoration-thickness: 3px; }
+.names a:hover .about u { text-decoration-thickness: 3px; }
 
 .jobs b {
     display: block;
@@ -254,8 +244,7 @@
 
     .rack-box { margin: 0 14px; }
 
-    .panel { padding: 72px 14px 0; scroll-margin-top: -40px; }
-    .names li { margin-bottom: 44px; scroll-margin-top: 24px; }
+    .panel { padding: 72px 14px 0; }
     .names b { font-size: clamp(54px, 17.5vw, 130px); }
     .peek { margin-top: 12px; }
     .token { height: 88vw; max-height: 60vh; }
@@ -295,7 +284,6 @@
     /* then the rack: taller than the screen, so you scroll through it freely */
     .scene .rack-box { scroll-margin-top: 14px; scroll-snap-align: start; scroll-snap-stop: always; }
 
-    .scene .panel { scroll-margin-top: 0; }
     .scene .panel[data-panel="projects"], .scene .panel[data-panel="builds"] { padding-top: 0; }
     .scene .panel[data-panel="contact"] { scroll-snap-align: start; scroll-snap-stop: always; }
 

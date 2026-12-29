@@ -215,7 +215,8 @@ export default function Cables() {
         if (!root || !state.cables.length) return;
         if (reducedMotion()) return;
 
-        type Packet = { g: SVGGElement; halo: SVGPathElement; trail: SVGPathElement; head: SVGPathElement; alive: boolean; pos: number; speed: number; dir: 1 | -1; len: number; big: boolean; t0: number; dur: number }; const lines = state.cables.map((c) => {
+        type Packet = { g: SVGGElement; halo: SVGPathElement; trail: SVGPathElement; head: SVGPathElement; alive: boolean; pos: number; speed: number; dir: 1 | -1; len: number; big: boolean; t0: number; dur: number };
+        const lines = state.cables.map((c) => {
             const g = root.querySelector<SVGGElement>(`[data-cable="${c.id}"]`)!;
             const body = g.querySelector<SVGPathElement>(".cable-edge")!;
             const packets: Packet[] = [...g.querySelectorAll<SVGGElement>(".packet")].map((p) => ({
@@ -318,7 +319,8 @@ export default function Cables() {
                         if (k === 1) p.pos = l.L + p.len + 1;
                     } else {
                         p.pos += p.speed * p.dir * dt;
-                    } const head = p.pos, tail = p.pos - p.len * p.dir;
+                    }
+                    const head = p.pos, tail = p.pos - p.len * p.dir;
                     const a = Math.min(head, tail), b = Math.max(head, tail);
                     dash(p.trail, a, b, l.L);
                     const hl = p.big ? 12 : 5; // head length

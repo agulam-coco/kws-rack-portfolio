@@ -3,7 +3,7 @@ import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 // Surfaces copied from my real rack, painted in code so there's nothing to download.
 // One texture tile is TILE rack pixels square.
 const SIZE = 256;
-export const TILE = 96;
+const TILE = 96;
 
 // the same "random" every time, so the wear doesn't move between visits
 function noise(seed: number) {

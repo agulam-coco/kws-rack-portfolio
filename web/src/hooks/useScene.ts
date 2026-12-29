@@ -214,7 +214,6 @@ function wide(root: HTMLElement) {
 
     // ---------- scrolling ----------
     const lenis = still ? null : new Lenis({ lerp: 0.14 });
-    cameraState.lenis = lenis;
     // Lenis scrolls by itself, so the lock in loader.css doesn't stop it
     if (!isBooted) lenis?.stop();
     booted.then(() => { if (alive) lenis?.start(); });
@@ -273,7 +272,6 @@ function wide(root: HTMLElement) {
         window.removeEventListener("touchend", onUp);
         window.removeEventListener("resize", onResize);
         root.removeEventListener("focusin", onFocus);
-        cameraState.lenis = null;
         cameraState.goTo = () => { };
         root.style.height = rack.style.transform = rack.style.willChange = svg.style.visibility = "";
         svg.removeAttribute("viewBox");

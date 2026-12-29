@@ -10,7 +10,7 @@ import { drawing, font, MARK, MARK2, paint, picture, type Role } from "./ink";
 // Each one is modeled on the real thing and faces the camera at angle 0.
 // update() gets the time and `e`, which goes from 0 to 1 while you hover.
 
-export type AskMode = "idle" | "over" | "on" | "off"; // on and off: blinking after you approve
+type AskMode = "idle" | "over" | "on" | "off"; // on and off: blinking after you approve
 
 export type Model = {
     scene: Scene;

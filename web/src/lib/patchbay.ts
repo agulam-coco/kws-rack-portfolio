@@ -6,8 +6,6 @@
 
 import { bay } from "./patchbay-parts";
 
-export const PORTS = 8;
-
 const TRAVEL = 1.0;    // s from the brush into the port
 const STEP = 1 / 120;  // s of physics at a time
 const GRAVITY = 1500;
@@ -21,7 +19,7 @@ const HAIR = 2.2;      // space between bristles
 const N = 36;          // points in a cable
 const RELAX = 60;      // physics steps a new cable takes out of sight, to come to rest
 
-export type V = { x: number; y: number; z: number }; // z comes out of the screen toward you
+type V = { x: number; y: number; z: number }; // z comes out of the screen toward you
 type Pt = V & { px: number; py: number; pz: number };
 // one bristle: how far its tip is pushed aside (x) and along the cable's way (lift)
 export type Hair = { x: number; up: boolean; lean: number; len: number; dx: number; vx: number; lift: number; vl: number };
