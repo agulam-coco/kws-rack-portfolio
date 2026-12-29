@@ -6,8 +6,8 @@
 @import "./writeup.css";
 @import "./quick.css";
 
-/* One typeface for everything: Archivo. It gets its range from width and
-   weight, so nothing needs a second font. Colors come from lib/lights.ts. */
+/* The site uses one font only: Archivo. Its width and its weight change, so a second font is not
+   necessary. `lib/lights.ts` sets --field, --ink and --deep. The values here are the first light. */
 :root {
     --field: #f7a8c4;
     --ink: #5b0f1c;
@@ -27,7 +27,7 @@ body {
 }
 
 a { color: inherit; }
-/* no fading while a fader is being dragged, so the light follows your hand */
+/* No color transition while a fader moves, so that the light changes immediately. */
 .is-mixing body, .is-mixing .wall path { transition: none; }
 
 ::selection { background: var(--ink); color: var(--field); }
@@ -37,6 +37,7 @@ a { color: inherit; }
     outline-offset: 3px;
 }
 
+/* Text for screen readers only. */
 .sr-only {
     position: absolute;
     width: 1px;
@@ -47,7 +48,7 @@ a { color: inherit; }
     white-space: nowrap;
 }
 
-/* hidden until a keyboard user tabs to it */
+/* Not visible until the visitor moves the focus to it with the keyboard. */
 .skip-link {
     position: fixed;
     top: 12px;
@@ -64,9 +65,10 @@ a { color: inherit; }
     outline-color: var(--ink);
 }
 
-/* a page takes focus when you move to it; no ring round the whole screen */
+/* A page gets the focus when the visitor goes to it. Do not draw a line around the full screen. */
 main:focus { outline: none; }
 
+/* The page for an unknown address. */
 .lost {
     min-height: 100vh;
     padding: var(--margin);

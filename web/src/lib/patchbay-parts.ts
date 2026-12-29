@@ -1,5 +1,5 @@
-// Everything you can see on the boot screen, as 3D objects: the switch, the
-// brush panel, the plugs and the cables, lit from the upper left.
+// The objects of the boot screen: the switch, the brush panel, the plugs and the cables. The
+// light comes from the upper left. `patchbay.ts` calculates the movement.
 
 import {
     AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color,
@@ -11,18 +11,26 @@ import {
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { Cable, Hair } from "./patchbay";
 
+// PORTS, PORT_X and SLOT must be the same as in Loader.tsx and patchbay.ts.
 const PORTS = 8;
 const PORT_X = (i: number) => 46 + i * 44;
 const SLOT = 238;
-const FAR = 1100;   // camera distance: fixed, so every screen (and the still picture) sees the same view
-const TILT = 0.19;  // you look down on it a little, so tops and depth show
-const RING = 14;    // corners round a cable
-const ALONG = 70;   // slices along a cable
-const RADIUS = 5.6;
+const FAR = 1100; // camera distance; it is fixed, so all screens and the still picture show the same view
+const TILT = 0.19; // the camera looks down a small amount, so the tops show
+const RING = 14; // corners around a cable
+const ALONG = 70; // slices along a cable
+const RADIUS = 5.6; // radius of a cable
 
-// drawing units (y down) to the 3D world (y up), centered
+/** Changes drawing units (y goes down) into the 3D world (y goes up, and 0 is the center). */
 const at = (x: number, y: number, z = 0) => new Vector3(x - 200, 145 - y, z);
 
+/**
+ * Makes the scene of the boot screen.
+ *
+ * @param canvas - The canvas to draw on.
+ * @param still - True to keep the port lights on without a blink.
+ * @returns `resize`, `draw` and `dispose`.
+ */
 export function bay(canvas: HTMLCanvasElement, still: boolean) {
     const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
     renderer.setClearColor(0, 0);
@@ -44,18 +52,21 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
     Object.assign(sun.shadow.camera, { left: -280, right: 280, top: 220, bottom: -220, near: 50, far: 1000 });
     sun.shadow.radius = 4;
     sun.shadow.bias = -0.0008;
-    sun.shadow.normalBias = 0.6; // no shimmer on faces the light only grazes
+    sun.shadow.normalBias = 0.6; // prevents noise on surfaces that are almost parallel to the light
     scene.add(sun);
 
     const style = getComputedStyle(document.documentElement);
+    /** Reads a color of the page. */
     const color = (name: string) => new Color(style.getPropertyValue(name).trim());
-    const jacket = color("--field").lerp(color("--ink"), 0.44) // cables are a deeper shade of the page,
-        .lerp(new Color("#8b7a66"), 0.2);                            // gone dull and a bit brown with use
+    const jacket = color("--field").lerp(color("--ink"), 0.44) // the cables have a darker color than the page,
+        .lerp(new Color("#8b7a66"), 0.2); // and they are a little brown, as if they are old
 
     const materials: Material[] = [];
+    /** Records a material, so that `dispose` can release it. */
     const keep = <T extends Material>(m: T) => { materials.push(m); return m; };
+    /** Makes a standard material. */
     const std = (c: Color | string, roughness: number, metalness = 0) => keep(new MeshStandardMaterial({ color: c, roughness, metalness }));
-    // old PVC: matte, grubby and scuffed
+    // Old PVC: matte, with dirt and scratches.
     const grime = new CanvasTexture(wear());
     grime.wrapS = grime.wrapT = RepeatWrapping;
     grime.colorSpace = SRGBColorSpace;
@@ -67,6 +78,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
     const gold = std("#d9a93a", 0.28, 0.9);
     const clear = keep(new MeshPhysicalMaterial({ color: "#e6dcbc", roughness: 0.32, transparent: true, opacity: 0.45, depthWrite: false }));
 
+    /** Adds an object to the scene or to a group. */
     const add = (geometry: BufferGeometry, material: Material, where: Vector3, parent: Scene | Group = scene) => {
         const mesh = new Mesh(geometry, material);
         mesh.position.copy(where);
@@ -76,7 +88,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
         return mesh;
     };
 
-    // a flat shape in drawing units
+    /** Draws a rectangle with round corners, in drawing units. */
     const rect = <T extends Path>(path: T, x: number, y: number, w: number, h: number, r: number) => {
         const x0 = x - 200, x1 = x0 + w, y1 = 145 - y, y0 = y1 - h;
         path.moveTo(x0 + r, y0);
@@ -86,17 +98,17 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
         path.lineTo(x0, y0 + r); path.quadraticCurveTo(x0, y0, x0 + r, y0);
         return path;
     };
-    // a plate with rounded, bevelled edges; its front face ends up at `front`
+    /** Adds a plate with round corners and bevels. Its front surface is at `front`. */
     const plate = (shape: Shape, depth: number, front: number, material: Material, bevel = 1.4) => add(
         new ExtrudeGeometry(shape, { depth, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 3, curveSegments: 8 }),
         material, new Vector3(0, 0, front - depth - bevel),
     );
 
-    // A cable doesn't exist until it has come through the brush: everything behind
-    // this plane is left out. It leans back going up, clear of the plugs in the jacks.
+    // Hide the part of each cable that is behind the brush. The plane leans back at the top, so
+    // that it does not cut the plugs in the jacks.
     const lean = new Vector3(0, 0.15, 1), slot = at(200, SLOT + 4, -4);
     const hidden = new Plane().setFromNormalAndCoplanarPoint(lean.normalize(), slot);
-    // and nothing hangs out below the slot, where a fat boot would poke through the panel
+    // Also hide all that is below the slot. If not, a boot shows through the panel.
     const under = new Plane(new Vector3(0, 1, 0), -at(200, SLOT + 9).y);
     for (const m of [rubber, gold, clear]) Object.assign(m, { clippingPlanes: [hidden, under], clipShadows: true });
 
@@ -105,7 +117,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
     for (let i = 0; i < PORTS; i++) face.holes.push(rect(new Path(), PORT_X(i) - 16.5, 75, 33, 36, 2));
     plate(face, 22, 0, steel);
     plate(rect(new Shape(), 8, 32, 384, 108, 4), 6, -24, black, 0.5);
-    plate(rect(new Shape(), 16, 40, 368, 30, 3), 1, 2.2, dark, 0.6); // strip the lights sit on
+    plate(rect(new Shape(), 16, 40, 368, 30, 3), 1, 2.2, dark, 0.6); // the strip behind the lights
     for (let i = 0; i < PORTS; i++) {
         const bezel = rect(new Shape(), PORT_X(i) - 19, 72.5, 38, 41, 3);
         bezel.holes.push(rect(new Path(), PORT_X(i) - 16, 75.5, 32, 35, 2));
@@ -134,6 +146,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
 
     // ---------- printing and lights ----------
     const textures: CanvasTexture[] = [grime];
+    /** Makes a square texture from a drawing. */
     const paint = (size: number, draw: (c: CanvasRenderingContext2D) => void) => {
         const el = document.createElement("canvas");
         el.width = el.height = size;
@@ -152,11 +165,13 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
         add(new PlaneGeometry(13, 13), label, at(PORT_X(i), 49, 3.6)).castShadow = false;
         add(new PlaneGeometry(11, 11), label, at(PORT_X(i), 257, 0.4)).castShadow = false;
     }
+    // The glow around a light.
     const halo = paint(64, (c) => {
         const g = c.createRadialGradient(32, 32, 2, 32, 32, 32);
         g.addColorStop(0, "rgba(255,255,255,.8)"); g.addColorStop(1, "rgba(255,255,255,0)");
         c.fillStyle = g; c.fillRect(0, 0, 64, 64);
     });
+    // Each port has a green light and an orange light.
     const leds = Array.from({ length: PORTS }, (_, i) => [["#3dff85", -9], ["#ffae2b", 9]].map(([hex, dx]) => {
         const lens = keep(new MeshStandardMaterial({ color: "#2a2b2f", roughness: 0.25, emissive: hex as string, emissiveIntensity: 0 }));
         add(new BoxGeometry(10, 7, 4), lens, at(PORT_X(i) + (dx as number), 62, 3.5));
@@ -168,17 +183,18 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
         return { lens, glow };
     }));
 
-    // the page behind only shows the shadows
+    // The page behind the switch shows only the shadows.
     add(new PlaneGeometry(1600, 1600), keep(new ShadowMaterial({ opacity: 0.2 })), new Vector3(0, 0, -44)).castShadow = false;
 
     // ---------- plugs ----------
-    // molded boot, turned on a lathe: y 0 is where it meets the clear plug
+    // The boot has a round shape. At y = 0, it touches the clear plug.
     const boot = new LatheGeometry(
         [[0.01, 0], [10.6, 0], [11.6, -1.5], [11.6, -15], [10.4, -19], [8, -25], [7, -34], [0.01, -34]].map(([r, y]) => new Vector2(r, y)).reverse(),
         28,
     );
     const rib = new TorusGeometry(11.6, 0.8, 8, 28).rotateX(Math.PI / 2);
     const smallRib = new TorusGeometry(7.5, 0.6, 8, 24).rotateX(Math.PI / 2);
+    /** Makes one plug. `rubber` is the material of its boot. */
     function plug(rubber: Material) {
         const g = new Group();
         add(boot, rubber, new Vector3(), g);
@@ -186,7 +202,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
         for (const y of [-26, -30]) add(smallRib, rubber, new Vector3(0, y, 0), g);
         for (let k = 0; k < 8; k++) {
             add(new BoxGeometry(1.1, 9, 1.1), gold, new Vector3(-7.7 + k * 2.2, 14, 5), g);
-            add(new BoxGeometry(1, 11, 1), rubber, new Vector3(-7.7 + k * 2.2, 5, 1), g); // the wires you can see inside
+            add(new BoxGeometry(1, 11, 1), rubber, new Vector3(-7.7 + k * 2.2, 5, 1), g); // the wires inside
         }
         add(new BoxGeometry(20, 20, 13), clear, new Vector3(0, 10, 0), g);
         add(new BoxGeometry(9, 15, 1.4), clear, new Vector3(0, 7, 8.6), g).rotation.x = 0.16; // the latch
@@ -195,7 +211,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
     }
 
     // ---------- cables ----------
-    // a tube whose points move every frame, so it's filled in by hand
+    /** Makes the tube of a cable. Its points move in each frame, so `shape` calculates them. */
     function tube(skin: Material, i: number) {
         const geometry = new BufferGeometry();
         const count = (ALONG + 1) * (RING + 1);
@@ -209,7 +225,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
         geometry.setIndex(index);
         const uv = new Float32Array(count * 2);
         for (let a = 0, n = 0; a <= ALONG; a++) for (let r = 0; r <= RING; r++) {
-            uv[n++] = r / RING + i * 0.29; // every cable is worn in different places
+            uv[n++] = r / RING + i * 0.29; // each cable shows different dirt
             uv[n++] = (a / ALONG) * 0.55 + i * 0.37;
         }
         geometry.setAttribute("uv", new BufferAttribute(uv, 2));
@@ -218,6 +234,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
         return mesh;
     }
     const side = new Vector3(), over = new Vector3(), normal = new Vector3();
+    /** Moves the points of a tube to the shape of its cable. */
     function shape(mesh: Mesh, cable: Cable) {
         const curve = new CatmullRomCurve3(cable.points.map((p) => at(p.x, p.y, p.z)));
         const position = mesh.geometry.getAttribute("position") as BufferAttribute;
@@ -225,7 +242,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
         side.set(1, 0, 0);
         for (let a = 0, i = 0; a <= ALONG; a++) {
             const u = a / ALONG, p = curve.getPoint(u), t = curve.getTangent(u);
-            // carry the same "sideways" down the cable so it never twists
+            // Use the last side direction again, so that the cable never twists.
             side.addScaledVector(t, -side.dot(t)).normalize();
             over.crossVectors(t, side);
             for (let r = 0; r <= RING; r++, i++) {
@@ -238,18 +255,20 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
         position.needsUpdate = normals.needsUpdate = true;
     }
 
+    // The objects of each cable.
     const made = new Map<Cable, { plug: Group; tube: Mesh }>();
 
-    // get the cables' shaders ready now, so the first one doesn't stall the page
+    // Prepare the shaders of the cables now, so that the first cable does not stop the page.
     const spare = [plug(rubber), tube(rubber, 0)];
     renderer.compile(scene, camera);
     scene.remove(...spare);
     spare[1].traverse((o) => { if (o instanceof Mesh) o.geometry.dispose(); });
 
     // ---------- bristles ----------
-    const fiber = new CylinderGeometry(0.35, 0.85, 1, 5).translate(0, 0.5, 0); // grows from its root
+    const fiber = new CylinderGeometry(0.35, 0.85, 1, 5).translate(0, 0.5, 0); // it grows from its root
     let brush: InstancedMesh | null = null;
     const turn = new Quaternion(), grow = new Matrix4(), from = new Vector3(), along = new Vector3(), thick = new Vector3(), up = new Vector3(0, 1, 0);
+    /** Draws all the bristles. */
     function comb(hairs: Hair[]) {
         if (!brush) {
             brush = new InstancedMesh(fiber, std("#ffffff", 0.62, 0), hairs.length);
@@ -261,7 +280,8 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
         }
         hairs.forEach((h, i) => {
             const way = h.up ? 1 : -1, root = SLOT - way * 11.5;
-            // upper bristles sit behind the cables, lower ones in front; both lean away from them
+            // The upper bristles are behind the cables. The lower bristles are in front of them.
+            // The two rows bend away from the cables.
             const z = (h.up ? -9 : -1.5) + ((i * 13) % 5) * 0.7;
             from.copy(at(h.x, root, z));
             const length = h.len + 1.5;
@@ -277,26 +297,27 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
     // ---------- the frame ----------
     const dir = new Vector3();
     return {
+        /** Adjusts the camera to the size of the canvas. */
         resize() {
             const w = canvas.clientWidth, h = canvas.clientHeight;
             renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
             renderer.setSize(w, h, false);
-            const unit = Math.min(w * 0.95, 760) / 400; // screen pixels per drawing unit
+            const unit = Math.min(w * 0.95, 760) / 400; // screen pixels for each drawing unit
             camera.fov = (2 * Math.atan(h / unit / 2 / FAR) * 180) / Math.PI;
             camera.aspect = w / h;
             camera.position.set(0, FAR * Math.sin(TILT), FAR * Math.cos(TILT));
             camera.lookAt(0, 0, 0);
             camera.setViewOffset(w, h, 0, h * 0.03, w, h);
         },
-        /** Draws a frame and says how many ports have their lights on. */
+        /** Draws one frame. Returns the number of ports that have their lights on. */
         draw(time: number, cables: Cable[], hairs: Hair[]) {
-            // cables that were taken down (a resize) go from the scene too
+            // Remove the objects of cables that are gone.
             for (const [c, parts] of made) if (!cables.includes(c)) { scene.remove(parts.plug, parts.tube); parts.tube.geometry.dispose(); made.delete(c); }
             let lit = 0;
             for (const c of cables) {
                 let parts = made.get(c);
                 if (!parts) {
-                    // some have seen more sun than others
+                    // The jackets have small differences in color.
                     const skin = keep(rubber.clone());
                     skin.color.offsetHSL(0, -0.03 * (c.i % 3), ((c.i * 5) % 7 - 3) * 0.014);
                     made.set(c, (parts = { plug: plug(skin), tube: tube(skin, c.i) }));
@@ -314,9 +335,9 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
                     let on = 0;
                     if (s >= 0) {
                         if (still) on = 1;
-                        else if (s < 0.32) on = Math.floor(s / 0.045) % 2 ? 0.08 : 1; // flicker on
+                        else if (s < 0.32) on = Math.floor(s / 0.045) % 2 ? 0.08 : 1; // blink when it comes on
                         else {
-                            // then traffic: a different rhythm on every port
+                            // Then show traffic. Each port has a different rhythm.
                             const beat = Math.floor(s / (n ? 0.046 : 0.68) + c.i * 7);
                             on = n ? ((beat * 7919 + c.i) % 11 > 3 ? 1 : 0.15) : beat % 9 === 0 ? 0.3 : 1;
                         }
@@ -329,6 +350,7 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
             renderer.render(scene, camera);
             return lit;
         },
+        /** Releases all the memory of the scene. */
         dispose() {
             scene.traverse((o) => { if (o instanceof Mesh) o.geometry.dispose(); });
             materials.forEach((m) => m.dispose());
@@ -337,19 +359,22 @@ export function bay(canvas: HTMLCanvasElement, still: boolean) {
             room.dispose();
             pmrem.dispose();
             renderer.dispose();
-            renderer.forceContextLoss(); // phones only allow a few of these; give it back
+            renderer.forceContextLoss(); // phones permit only a small number of WebGL contexts
         },
     };
 }
 
-// Years of use, painted once: smudges, speckled dirt, scuffs along the jacket
-// and creases across it. Multiplied over the cable color.
+/**
+ * Paints the texture of an old cable: stains, dirt, scratches along the jacket and folds across
+ * it. The scene multiplies it by the color of the cable. The pattern is always the same.
+ */
 function wear() {
     const el = document.createElement("canvas");
     el.width = 256;
     el.height = 512;
     const c = el.getContext("2d")!;
     let seed = 7;
+    /** Returns the next number of a fixed sequence, 0 to 1. */
     const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
     c.fillStyle = "#f1eee8";
     c.fillRect(0, 0, 256, 512);
@@ -365,6 +390,7 @@ function wear() {
         c.fillStyle = `rgba(40,30,22,${random() * 0.45})`;
         c.fillRect(random() * 256, random() * 512, 1 + random() * 2, 1 + random() * 2);
     }
+    /** Draws one line. */
     const line = (x: number, y: number, dx: number, dy: number, style: string, width: number) => {
         c.strokeStyle = style;
         c.lineWidth = width;

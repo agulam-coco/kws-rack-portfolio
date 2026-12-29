@@ -4,7 +4,7 @@ import mdx from "@mdx-js/rollup";
 
 export default defineConfig({
   plugins: [
-    { enforce: "pre", ...mdx() },   // MDX has to run before React
+    { enforce: "pre", ...mdx() }, // MDX must run before React
     react({ include: /\.(mdx|tsx|ts|jsx|js)$/ }),
   ],
 });

@@ -2,6 +2,7 @@ import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { EMAIL, GITHUB, LINKEDIN, SITE } from "./expected";
 import { expect, expectFile, open, test } from "./helpers";
 
+/** Reads the text and the links of a PDF. */
 async function read(bytes: Buffer) {
     const pdf = await getDocument({ data: new Uint8Array(bytes), verbosity: 0 }).promise;
     let text = "";
@@ -20,7 +21,7 @@ test("the resume is a readable PDF that is yours", async ({ request }) => {
     expect(pages).toBeGreaterThan(0);
     for (const word of [/jason\s+chigabatia/i, /education/i, /experience/i, /grinnell/i]) expect(text).toMatch(word);
     expect(text).toContain(EMAIL);
-    // the links you can click inside the PDF. A new resume with different ones: update this list.
+    // The links in the PDF. If a new resume has different links, change this list.
     expect(links.sort()).toEqual([
         "tel:+15188454333", `mailto:${EMAIL}`, `${SITE}/`, LINKEDIN, GITHUB, `${GITHUB}/watch-my-tokens`, `${GITHUB}/fissure`,
     ].sort());

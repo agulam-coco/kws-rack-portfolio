@@ -1,7 +1,8 @@
 import { PROJECTS } from "./expected";
 import { expect, open, test } from "./helpers";
 
-// the 3D rack, one test at a time: it is heavy without a graphics chip
+// These tests draw the 3D rack. They run one at a time, because the rack is slow without a
+// graphics chip.
 test.use({ threeD: true });
 test.describe.configure({ mode: "default", timeout: 120_000 });
 

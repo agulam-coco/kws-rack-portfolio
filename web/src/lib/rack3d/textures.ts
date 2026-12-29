@@ -1,27 +1,32 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from "three";
 
-// Surfaces copied from my real rack, painted in code so there's nothing to download.
-// One texture tile is TILE rack pixels square.
+// The surfaces of my real rack. The code paints them, so there is no download. One tile is TILE
+// rack pixels wide.
 const SIZE = 256;
 const TILE = 96;
 
-// the same "random" every time, so the wear doesn't move between visits
+/**
+ * Returns a random number function that always gives the same sequence. Thus the marks are the
+ * same on each visit.
+ */
 function noise(seed: number) {
     return () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 }
 
+/** Makes a texture that repeats. Set `color` to true for a texture that contains colors. */
 function paint(draw: (g: CanvasRenderingContext2D, rnd: () => number) => void, color = false) {
     const c = document.createElement("canvas");
     c.width = c.height = SIZE;
     draw(c.getContext("2d")!, noise(7));
     const t = new CanvasTexture(c);
     t.wrapS = t.wrapT = RepeatWrapping;
-    t.repeat.set(1 / TILE, 1 / TILE); // extruded shapes have UVs in rack pixels
+    t.repeat.set(1 / TILE, 1 / TILE); // the coordinates of the plates are in rack pixels
     t.anisotropy = 4;
     if (color) t.colorSpace = SRGBColorSpace;
     return t;
 }
 
+/** Paints `n` gray dots in random positions. */
 function speckle(g: CanvasRenderingContext2D, rnd: () => number, n: number, spread: number, size: number) {
     for (let i = 0; i < n; i++) {
         const v = Math.round(128 + (rnd() - 0.5) * spread);
@@ -30,7 +35,7 @@ function speckle(g: CanvasRenderingContext2D, rnd: () => number, n: number, spre
     }
 }
 
-/** 3D-printed PLA: fine horizontal layer lines. */
+/** The thin horizontal lines of 3D-printed plastic (PLA). */
 export const layerLines = () => paint((g, rnd) => {
     for (let y = 0; y < SIZE; y++) {
         const v = Math.round(128 + Math.sin((y / 6) * Math.PI * 2) * 60 + (rnd() - 0.5) * 24);
@@ -39,14 +44,14 @@ export const layerLines = () => paint((g, rnd) => {
     }
 });
 
-/** The fine grain on black textured plastic and cable jackets. */
+/** The fine grain of black plastic and cable jackets. */
 export const grain = () => paint((g, rnd) => {
     g.fillStyle = "#808080";
     g.fillRect(0, 0, SIZE, SIZE);
     speckle(g, rnd, 9000, 190, 2);
 });
 
-/** Faint dust and scuffs, multiplied over a surface's color. */
+/** Light dust and scratches. The scene multiplies them by the color of the surface. */
 export const wear = () => paint((g, rnd) => {
     g.fillStyle = "#fff";
     g.fillRect(0, 0, SIZE, SIZE);
@@ -65,7 +70,7 @@ export const wear = () => paint((g, rnd) => {
     }
 }, true);
 
-/** Woven grille cloth for the amp. */
+/** The cloth on the front of the amplifier. */
 export const weave = () => paint((g, rnd) => {
     g.fillStyle = "#a08d62";
     g.fillRect(0, 0, SIZE, SIZE);

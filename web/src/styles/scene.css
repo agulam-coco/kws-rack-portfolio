@@ -1,4 +1,4 @@
-/* ---------- the landing page ---------- */
+/* ---------- the home page ---------- */
 .wall { overflow: visible; }
 
 .wall path {
@@ -22,6 +22,7 @@
 
 .strip a:hover { text-decoration-thickness: 3px; }
 
+/* The large names of the projects and of the contact links. */
 .names {
     margin: 0;
     padding: 0;
@@ -41,10 +42,11 @@
     letter-spacing: -.005em;
 }
 
+/* The jobs and the school on the contact panel. */
 .jobs { margin: 0; padding: 0; list-style: none; }
 .jobs span { display: block; }
 
-/* the size between a name and a caption */
+/* The text size between a name and a caption. */
 .about, .jobs span {
     font-size: var(--say);
     font-weight: 500;
@@ -79,7 +81,7 @@
     height: 32px;
 }
 
-/* the slot, with one swatch per light */
+/* The line of the fader, with one dot for each light. */
 .lights-slot::before {
     content: "";
     position: absolute;
@@ -130,13 +132,14 @@
     background: linear-gradient(90deg, transparent calc(50% - 1px), var(--ink) 0 calc(50% + 1px), transparent 0), var(--field);
 }
 
-/* only the phone page needs these boxes; the wide scene looks straight through them */
+/* Only the phone layout uses these boxes. In the wide layout, they have no effect. */
 .intro, .cover { display: contents; }
 
 .peek { display: block; }
 .token { display: block; width: 100%; }
 
-/* ---------- wide screens: one fixed view, and scrolling moves the rack ---------- */
+/* ---------- wide screens: the view is fixed, and the scroll position moves the rack ----------
+   Keep this query the opposite of NARROW in lib/screen.ts. */
 @media (min-width: 900.02px) and (min-aspect-ratio: 1.0001/1) {
     .view {
         position: fixed;
@@ -168,8 +171,8 @@
     .strip > p:first-child { margin-right: auto; }
     .strip-links { flex-wrap: nowrap; gap: 0 1.5vw; }
 
-    /* faded out, not hidden: hidden things drop out of the tab order, and
-       Shift+Tab has to be able to walk back into them */
+    /* Transparent, but not hidden. The focus cannot go to a hidden item, and Shift+Tab must be
+       able to go back to these links. */
     .strip.is-away { opacity: 0; pointer-events: none; }
 
     .panel {
@@ -195,10 +198,10 @@
     .panel { --name: min(6.1vw, 11.5vh); --say: clamp(20px, min(2.35vw, 4vh), 44px); }
     .names { font-size: var(--name); }
 
-    /* the picture and the line belong to one name at a time, up top */
+    /* The token and the line show for one project at a time, above the names. */
     .peek {
         position: absolute;
-        /* everything above the names: the token takes what the words don't need */
+        /* All the space above the names. The token gets the space that the text does not use. */
         inset: 0 0 calc(var(--n) * .92 * var(--name) + 3.6vh);
         display: flex;
         flex-direction: column;
@@ -207,13 +210,13 @@
         visibility: hidden;
     }
 
-    /* the leaving token shrinks away while the next one grows in, so both canvases stay visible */
+    /* The old token shrinks while the new token grows, so the two canvases stay visible. */
     .token { flex: 1; min-height: 0; visibility: inherit; }
     .panel.is-open .token { visibility: visible; }
     .is-shown .peek { visibility: inherit; }
     .names li:not(.is-shown) b { opacity: .66; }
 
-    /* contact: work at the top, the plug in the middle, links at the bottom */
+    /* The contact panel: the jobs at the top, the plug in the middle and the links at the bottom. */
     .panel[data-panel="contact"] { --name: min(4.3vw, 7.8vh); --say: clamp(17px, min(1.6vw, 2.7vh), 32px); }
     .jobs { display: grid; gap: 2vh; }
     .jobs b { margin-bottom: 4px; font-size: min(3.1vw, 5.4vh); }
@@ -223,7 +226,8 @@
     .panel[data-panel="contact"] .names:hover li:not(:hover) b { opacity: .66; }
 }
 
-/* ---------- phones: a normal page ---------- */
+/* ---------- phones: a usual page ----------
+   Keep this query the same as NARROW in lib/screen.ts. */
 @media (max-width: 900px), (max-aspect-ratio: 1/1) {
     .view { padding: 14px 0 60px; overflow-x: clip; }
 
@@ -259,13 +263,13 @@
     .panel[data-panel="contact"] .names b { font-size: min(11.2vw, 100px); }
 }
 
-/* ---------- phones: one project to a screen, and scrolling locks onto the next ---------- */
+/* ---------- phones: one project on each screen; a scroll stops at the next project ---------- */
 @media (max-width: 900px), (max-aspect-ratio: 1/1) {
     html:has(.scene) { scroll-snap-type: y mandatory; }
 
     .scene .intro { display: flow-root; }
 
-    /* the name, the words and the light switch are the first screen */
+    /* The name, the text and the light fader are the first screen. */
     .scene .cover {
         box-sizing: border-box;
         display: flex;
@@ -281,14 +285,14 @@
     .scene .cover .wall { flex: none; }
     .scene .cover .strip { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: 14px; }
 
-    /* then the rack: taller than the screen, so you scroll through it freely */
+    /* Then the rack. It is higher than the screen, so the visitor scrolls through it freely. */
     .scene .rack-box { scroll-margin-top: 14px; scroll-snap-align: start; scroll-snap-stop: always; }
 
     .scene .panel[data-panel="projects"], .scene .panel[data-panel="builds"] { padding-top: 0; }
     .scene .panel[data-panel="contact"] { scroll-snap-align: start; scroll-snap-stop: always; }
 
-    /* as tall as the screen with the address bar hidden, so the next one never peeks in.
-       The words stay inside the part you can see with the bar showing. */
+    /* As high as the screen without its address bar, so that the next project never shows. The
+       text stays in the part that is visible with the address bar. */
     .scene .names li[data-name] {
         box-sizing: border-box;
         height: 100vh;
@@ -309,10 +313,11 @@
         box-sizing: border-box;
     }
     .scene li[data-name] .peek { display: flex; flex-direction: column; min-height: 0; }
-    /* the animation gives up room first on a short screen */
+    /* On a short screen, the token becomes smaller first. */
     .scene li[data-name] .token { height: 88vw; max-height: 50svh; min-height: 0; flex: 0 1 auto; }
 
-    /* the end of the page: nothing may sit past the last stop, or snapping pulls you back off it */
+    /* The end of the page. Put nothing below the last stop, because the browser then scrolls away
+       from it. */
     .scene .view { padding-bottom: 0; }
     .scene .panel[data-panel="contact"] { padding-bottom: 48px; }
     .scene .panel[data-panel="contact"] .names { scroll-snap-align: end; scroll-margin-bottom: 48px; }

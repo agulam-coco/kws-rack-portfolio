@@ -1,18 +1,23 @@
+/**
+ * One project on the rack.
+ *
+ * To add a write-up, add the file `src/content/projects/<id>.mdx`. If there is no file, the page
+ * says that the write-up is not ready.
+ */
 export type Project = {
-    id: string;                 // URL slug + cable id
+    id: string; // the address of the page and the id of the cable
     name: string;
+    // The shelf that holds the project: "nodes" is Projects, and "builds" is Builds.
     shelf: "nodes" | "builds";
-    color: string;
-    summary: string;
-    line: string;               // one short sentence, set big beside the rack
-    wall: string;               // the giant word at the top of the write-up (short is better)
-    date: string;               // when the write-up went up
+    color: string; // the band on the drive
+    summary: string; // the text in the quick view and for search engines
+    line: string; // one short sentence, in large letters beside the rack
+    wall: string; // the very large word at the top of the write-up (a short word is better)
+    date: string; // the month of the write-up
     links?: { github?: string; live?: string };
-    // A write-up is just a file: src/content/projects/<id>.mdx
-    // If it exists, clicking the project opens it, and its header links to
-    // GitHub / the live site. If not, clicking goes to live, then GitHub.
 };
 
+/** All the projects, in the sequence that the site shows. */
 export const projects: Project[] = [
     {
         id: "watch-my-tokens", name: "Watch My Tokens", shelf: "nodes", color: "#e3342f",
@@ -56,6 +61,9 @@ export const projects: Project[] = [
     },
 ];
 
+/** The projects on the Projects shelf. */
 export const nodes = projects.filter((p) => p.shelf === "nodes");
+/** The projects on the Builds shelf. */
 export const builds = projects.filter((p) => p.shelf === "builds");
+/** Finds a project by its id. */
 export const getProject = (id: string) => projects.find((p) => p.id === id);

@@ -13,14 +13,14 @@
     ],
     "allowArbitraryExtensions": true,
     "skipLibCheck": true,
-    /* Bundler mode */
+    /* The settings for Vite */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
-    /* Linting */
+    /* Checks for unused code and errors */
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "erasableSyntaxOnly": true,

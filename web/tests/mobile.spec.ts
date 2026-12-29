@@ -2,12 +2,16 @@ import type { Page } from "@playwright/test";
 import { PROJECTS } from "./expected";
 import { expect, open, test } from "./helpers";
 
+/** Finds a project in the list. */
 const item = (page: Page, id: string) => page.locator(`li[data-name="${id}"]`);
+/** Returns the distance from the top of the window to a project, in px. */
 const top = (page: Page, id: string) => item(page, id).evaluate((el) => Math.round(el.getBoundingClientRect().top));
 
+/** Moves one finger on the screen: 1 scrolls down, and -1 scrolls up. */
 async function swipe(page: Page, direction: 1 | -1) {
     const cdp = await page.context().newCDPSession(page);
     const { width, height } = page.viewportSize()!;
+    /** Sends one touch event to the browser. */
     const touch = (type: "touchStart" | "touchMove" | "touchEnd", y = 0) =>
         cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: width / 2, y }] });
     const reach = Math.round(height * 0.3);
@@ -28,6 +32,7 @@ for (const [name, size] of [["small", { width: 375, height: 568 }], ["regular", 
         for (const p of PROJECTS) {
             const box = await item(page, p.id).evaluate((li) => {
                 const edge = li.getBoundingClientRect();
+                /** Returns true if an element is fully in the screen of its project. */
                 const inside = (s: string) => {
                     const r = li.querySelector(s)!.getBoundingClientRect();
                     return r.height > 0 && r.top >= edge.top && r.bottom <= edge.bottom;
@@ -71,7 +76,7 @@ for (const height of [568, 664]) {
             await swipe(page, 1);
             await page.waitForTimeout(700);
         }
-        // scrolled all the way down, with room under the last link
+        // The page is at its end, with space below the last link.
         expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY)).toBeLessThanOrEqual(1);
         const last = await page.locator('[data-panel="contact"] .names li').last().boundingBox();
         expect(last!.y + last!.height).toBeLessThanOrEqual(height - 24);

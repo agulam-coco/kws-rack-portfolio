@@ -7,16 +7,28 @@ import NotFound from "./NotFound";
 import { usePageFocus } from "../hooks/usePageFocus";
 import { reducedMotion } from "../lib/screen";
 
-// links to other write-ups stay inside the site
+/**
+ * A link in a write-up.
+ *
+ * A link to a different write-up uses the router, so the browser does not load the site again.
+ * All other links are usual links.
+ */
 function A({ href = "", ...rest }: AnchorHTMLAttributes<HTMLAnchorElement>) {
     return href.startsWith("/projects/") ? <Link to={href} {...rest} /> : <a href={href} {...rest} />;
 }
+
+/** The elements that replace the default MDX elements. */
 const components = { a: A };
 
+/** A compiled `.mdx` file. */
 type Mdx = ComponentType<{ components?: typeof components }>;
 
-// /projects/:slug. The header and footer come from data/projects.ts, so each
-// .mdx file is just the story.
+/**
+ * The page for one project, at `/projects/:slug`.
+ *
+ * The header and the footer come from `data/projects.ts`. Thus each `.mdx` file contains only the
+ * story.
+ */
 export default function ProjectPage() {
     const { slug = "" } = useParams();
     const project = getProject(slug);
@@ -25,13 +37,15 @@ export default function ProjectPage() {
     const page = useRef<HTMLElement>(null);
     usePageFocus(page);
 
-    // if you've asked for less motion, the clips wait for you to press play
+    // If the visitor prefers less motion, the videos do not start automatically.
     useEffect(() => {
         if (!Content || !reducedMotion()) return;
         page.current?.querySelectorAll("video").forEach((v) => { v.autoplay = false; v.pause(); });
     }, [Content]);
 
     useEffect(() => {
+        // Load the write-up. If the visitor opens a different project first, ignore the old
+        // result.
         window.scrollTo(0, 0);
         setContent(null);
         if (!load) return;
@@ -42,7 +56,8 @@ export default function ProjectPage() {
 
     useEffect(() => {
         if (!project) return;
-        // per-page title, description and canonical for Google (it runs JS)
+        // Google runs JavaScript, so each project has its own title, description and canonical
+        // address. The cleanup puts back the values of the home page.
         const desc = document.querySelector<HTMLMetaElement>('meta[name="description"]');
         const canon = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
         const before = { title: document.title, desc: desc?.content, canon: canon?.href };
@@ -64,7 +79,7 @@ export default function ProjectPage() {
 
     return (
         <main ref={page} className="writeup" tabIndex={-1}>
-            {/* the project's name, so big it runs off the page */}
+            {/* The name of the project. It is larger than the page. */}
             <p className="wu-wall" aria-hidden style={{ "--letters": project.wall.length } as CSSProperties}>{project.wall}</p>
 
             <nav className="wu-nav">

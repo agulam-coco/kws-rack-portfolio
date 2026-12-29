@@ -1,6 +1,7 @@
 import type { Project } from "../../../data/projects";
 import ProjectTarget from "../../ProjectTarget";
 
+/** The guitar amplifier on the Builds shelf. It opens the Music project. */
 export default function AmpHead({ project }: { project: Project }) {
     return (
         <ProjectTarget project={project} className="amp">

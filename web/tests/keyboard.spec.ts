@@ -1,7 +1,10 @@
 import { expect, open, test } from "./helpers";
 import type { Page } from "@playwright/test";
 
-// a number for whatever has focus, so two links with the same words stay apart
+/**
+ * Returns a number for the item that has the focus. Two links with the same text get different
+ * numbers.
+ */
 const focused = (page: Page) => page.evaluate(() => [...document.querySelectorAll("*")].indexOf(document.activeElement!));
 
 test("Tab reaches everything on the home page, and Shift+Tab walks back the same way", async ({ page }) => {

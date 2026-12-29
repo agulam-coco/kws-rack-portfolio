@@ -1,10 +1,13 @@
 import { expect, test as base, type APIRequestContext, type Page } from "@playwright/test";
 
-// Every test fails on a script error, a console error or a file that didn't load.
-// The 3D boot screen and rack crawl on a test machine with no graphics chip, so
-// only their own tests draw them (threeD: true). The rest of the tests get an
-// empty file in their place: the boot screen runs without it, and the rack
-// stays flat.
+/**
+ * The base of all the tests. A test fails on a script error, a console error or a file that does
+ * not load.
+ *
+ * The 3D boot screen and the 3D rack are slow without a graphics chip. Thus only their own tests
+ * draw them (`threeD: true`). The other tests get an empty file as a replacement. The boot screen
+ * then runs without the 3D scene, and the rack stays flat.
+ */
 export const test = base.extend<{ errors: string[]; threeD: boolean }>({
     threeD: [false, { option: true }],
     page: async ({ page, threeD }, provide) => {
@@ -13,7 +16,7 @@ export const test = base.extend<{ errors: string[]; threeD: boolean }>({
     },
     errors: [async ({ page, baseURL }, use) => {
         const errors: string[] = [];
-        // Vercel adds this script itself; it doesn't exist on a local server
+        // Vercel adds this script. It does not exist on a local server.
         await page.route("**/_vercel/**", (r) => r.fulfill({ contentType: "text/javascript", body: "" }));
         page.on("pageerror", (e) => errors.push(`script error: ${e.message}`));
         page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text()}`); });
@@ -26,7 +29,7 @@ export const test = base.extend<{ errors: string[]; threeD: boolean }>({
 });
 export { expect };
 
-/** Opens a page and waits until it has something to show. */
+/** Opens a page and waits until its content shows. */
 export async function open(page: Page, path: string) {
     await page.goto(path);
     await expect(page.locator("main")).toBeVisible();
@@ -34,13 +37,19 @@ export async function open(page: Page, path: string) {
     else if (path.startsWith("/projects/")) await expect(page.locator(".wu-body > *").first()).toBeVisible();
 }
 
+/** The correct content type for each file extension. */
 const TYPES: Record<string, RegExp> = {
     webp: /^image\/webp/, jpg: /^image\/jpeg/, jpeg: /^image\/jpeg/, png: /^image\/png/, svg: /^image\/svg/,
     mp4: /^video\/mp4/, pdf: /^application\/pdf/, xml: /xml/, txt: /^text\/plain/,
 };
 
-// A missing file still answers 200 with the home page (that's how the site's
-// routing works), so checking the status isn't enough: check what came back.
+/**
+ * Makes sure that a file exists and has the correct type.
+ *
+ * For a missing file, the server sends the home page with status 200. Vercel does this with the
+ * rewrite rule in `vercel.json`, and the test server does the same. Thus a check of the status is
+ * not sufficient.
+ */
 export async function expectFile(request: APIRequestContext, url: string) {
     const res = await request.get(url);
     expect(res.status(), url).toBe(200);
@@ -50,7 +59,7 @@ export async function expectFile(request: APIRequestContext, url: string) {
     expect((await res.body()).length, `${url} is empty`).toBeGreaterThan(0);
 }
 
-/** Every address a page points at: links, pictures, videos, icons. */
+/** Returns all the addresses on a page: links, pictures, videos and icons. */
 export const addresses = (page: Page) => page.evaluate(() =>
     [...document.querySelectorAll("a, img, video, source, link[rel~=icon], link[rel=apple-touch-icon], meta[property='og:image']")]
         .flatMap((el) => ["href", "src", "poster", "content"].map((a) => el.getAttribute(a)))

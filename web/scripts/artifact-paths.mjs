@@ -1,5 +1,8 @@
-// Part of `npm run build:artifact`. That copy has no server root, so "/media/..."
-// paths become relative, and files it can't host are dropped.
+// The last step of `npm run build:artifact`, which makes a private copy of the site for a
+// claude.ai artifact.
+//
+// That copy has no server root. Thus this script makes the "/media/..." paths relative. It also
+// adds a description and removes the files that the artifact cannot contain.
 import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 
 const OUT = "dist-artifact";

@@ -10,7 +10,7 @@
   <meta name="author" content="Jason Chigabatia" />
   <link rel="canonical" href="https://jasonchigabatia.com/" />
 
-  <!-- link previews: LinkedIn, iMessage, Slack, Discord, X -->
+  <!-- The link previews in LinkedIn, iMessage, Slack, Discord and X. -->
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="Jason Chigabatia" />
   <meta property="og:title" content="Jason Chigabatia" />
@@ -25,11 +25,11 @@
   <meta name="twitter:description" content="I write code and work with AI. One of my bugs said it was from 1969. I forgot to set the time." />
   <meta name="twitter:image" content="https://jasonchigabatia.com/og.jpg" />
 
-  <!-- the site name above the title in search results -->
+  <!-- The site name above the title in search results. -->
   <script type="application/ld+json">
     { "@context": "https://schema.org", "@type": "WebSite", "name": "Jason Chigabatia", "url": "https://jasonchigabatia.com/" }
   </script>
-  <!-- tells Google who this site is about -->
+  <!-- This tells Google who the site is about. -->
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -47,13 +47,14 @@
     }
   </script>
   <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-  <!-- Google wants a multiple of 48 for the icon in search results -->
+  <!-- For search results, Google needs an icon size that is a multiple of 48. -->
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <meta name="theme-color" content="#f7a8c4" />
 
-  <!-- The boot screen's first frame: a still picture of the empty switch, shown
-       while the code and the 3D library are still on their way. -->
+  <!-- The first frame of the boot screen: a still picture of the empty switch.
+       It shows until the code and the 3D library load.
+       scripts/boot-picture.mjs makes the picture. -->
   <link rel="preload" as="image" href="/boot-bay.webp" fetchpriority="high" />
   <style>
     .boot-wait { position: fixed; inset: 0; z-index: 101; pointer-events: none; --u: calc(min(95vw, 760px) / 400); }
@@ -66,7 +67,9 @@
   <div id="root"></div>
   <div class="boot-wait" aria-hidden="true"><img src="/boot-bay.webp" alt="" /></div>
   <script>
-    // only the home page boots; and it waits on the light you picked last time
+    // Only the home page has a boot screen. This script sets the saved light
+    // before the other code loads. The colors must be the same as `field` and
+    // `ink` in src/lib/lights.ts.
     (function () {
       var wait = document.querySelector(".boot-wait");
       if (location.pathname !== "/") return wait.remove();

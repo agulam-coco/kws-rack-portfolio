@@ -1,6 +1,7 @@
 import type { Project } from "../../../data/projects";
 import ProjectTarget from "../../ProjectTarget";
 
+/** The Raspberry Pi unit on the Builds shelf. It opens the Server Rack project. */
 export default function PiUnit({ project }: { project: Project }) {
     return (
         <ProjectTarget project={project} className="pi">

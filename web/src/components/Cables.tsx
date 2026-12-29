@@ -6,30 +6,40 @@ import { getActive, onActive } from "../lib/active";
 import { onHop } from "../lib/hops";
 import { isNarrow, reducedMotion } from "../lib/screen";
 
+/** True if the page started with the phone layout. */
 const PHONE = isNarrow();
 
-// One cable per port (Home has none).
-// Port order left to right = lane order in the bundle = exit order top to bottom.
+/**
+ * The ids of the cables. There is one cable for each port, but Home has none.
+ *
+ * The ports from left to right give the sequence of the cables in the bundle. The cables also
+ * leave the bundle in this sequence, from top to bottom.
+ */
 const IDS = ports.map((p) => p.cable).filter((c) => c && c !== "home");
 
-// plugs that go into the TOP of a device (cable arrives from above).
-// everything else is a front jack (cable hangs out the bottom of the plug).
+/**
+ * The cables that go into the top of a device, from above. All the other cables go into a jack on
+ * the front and hang from the bottom of the plug.
+ */
 const TOP_ENTRY = new Set(["watch-my-tokens", "decibulb", "wifidar", "freesound", "guitars", "server-rack"]);
 
-// yellow loom with one green accent
+/**
+ * The colors of a cable: the jacket and its dark edge. All the cables are yellow, but one is
+ * green.
+ */
 const YELLOW: [string, string] = ["#e3bb3c", "#8c6b10"];
 const GREEN: [string, string] = ["#34c46f", "#11673a"];
 const COLOR: Record<string, [string, string]> = { decibulb: GREEN };
 
-const GAP = 4.3;   // spacing between cables in the bundle
-const BOOT = 11;   // length of the rubber boot behind each plug
-const LIFT = -8;   // must match the lift on .node.is-active (rack.css)
+const GAP = 4.3; // space between the cables in the bundle
+const BOOT = 11; // length of the rubber boot behind each plug
+const LIFT = -8; // must be the same as the lift of .node.is-active (rack.css)
 
 // ---------- packets ----------
-const POOL = 8;            // max packets on one cable at once
-const FULL_SPEED = 2600;   // scroll speed (px/s) that counts as "flat out"
+const POOL = 8; // maximum number of packets on one cable at the same time
+const FULL_SPEED = 2600; // scroll speed (px/s) that gives the maximum traffic
 
-// which cables carry the traffic when you're heading to each stage
+/** The cables that carry the traffic when the visitor goes to each stop. */
 const STAGE_CABLES: Record<string, string[]> = {
     home: IDS,
     projects: ["watch-my-tokens", "decibulb", "wifidar", "freesound"],
@@ -37,13 +47,20 @@ const STAGE_CABLES: Record<string, string[]> = {
     contact: ["contact"],
 };
 
+/** A point: x, y. */
 type Pt = [number, number];
+/** The position of a plug. `flip` is true for a plug that points down. */
 type Plug = { x: number; y: number; flip: boolean };
+/** The path of a cable and the plug at its end. */
 type Built = { d: string; end: Plug };
+/** One cable. `build` calculates its path when the device moves up by `lift`. */
 type Cable = { id: string; color: [string, string]; start: Plug; build: (lift: number) => Built };
+/** A hook that holds the bundle, from `x0` to `x1`. */
 type Ring = { y: number; x0: number; x1: number };
+/** A strap around the bundle. */
 type Strap = { y: number; x: number; w: number };
 
+/** Measures an element in the coordinates of `root`. Transforms have no effect on the result. */
 function offsetIn(el: HTMLElement, root: HTMLElement) {
     let x = 0, y = 0;
     let n: HTMLElement | null = el;
@@ -51,7 +68,10 @@ function offsetIn(el: HTMLElement, root: HTMLElement) {
     return { x, y, w: el.offsetWidth, h: el.offsetHeight };
 }
 
-// smooth curve through points (Catmull-Rom as cubic beziers), no leading "M"
+/**
+ * Returns an SVG path that goes smoothly through the points (a Catmull-Rom curve). The path has
+ * no "M" at its start.
+ */
 function through(p: Pt[]) {
     let d = "";
     for (let i = 0; i < p.length - 1; i++) {
@@ -62,8 +82,10 @@ function through(p: Pt[]) {
     return d;
 }
 
+/** Returns the SVG transform that puts a plug in its position. */
 const plugTransform = (p: Plug) => `translate(${p.x} ${p.y}) scale(1 ${p.flip ? -1 : 1})`;
 
+/** Draws a plug. `end` is the cable id, for a plug that moves with its device. */
 function PlugShape({ p, color, end }: { p: Plug; color: string; end?: string }) {
     return (
         <g className="plug" transform={plugTransform(p)} data-plug-end={end}>
@@ -74,17 +96,24 @@ function PlugShape({ p, color, end }: { p: Plug; color: string; end?: string }) 
     );
 }
 
+/**
+ * The cables on the rack, their plugs, and the packets that go along them.
+ *
+ * This component measures the rack, calculates each cable path and draws the paths as SVG. The 3D
+ * rack reads the same paths (`lib/rack3d`).
+ */
 export default function Cables() {
     const svg = useRef<SVGSVGElement>(null);
     const [state, setState] = useState<{ w: number; h: number; cables: Cable[]; rings: Ring[]; straps: Strap[] }>(
         { w: 0, h: 0, cables: [], rings: [], straps: [] }
     );
 
-    // ---------- measure + build the routes ----------
+    // ---------- measure the rack and make the paths ----------
     useLayoutEffect(() => {
         const rack = svg.current?.parentElement as HTMLElement | null;
         if (!rack) return;
 
+        /** Measures the rack and calculates all the paths. */
         const measure = () => {
             const W = rack.offsetWidth;
             const railX = W - 22;
@@ -99,30 +128,32 @@ export default function Cables() {
                 const top = TOP_ENTRY.has(id);
                 return {
                     id, k, top,
-                    px: p.x + p.w / 2, py: p.y + p.h,             // bottom of the switch port
+                    px: p.x + p.w / 2, py: p.y + p.h, // bottom of the switch port
                     jx: j.x + j.w / 2, jy: top ? j.y : j.y + j.h, // top or bottom of the device jack
                 };
             }).filter(Boolean) as { id: string; k: number; top: boolean; px: number; py: number; jx: number; jy: number }[];
 
-            // hooks that hold the bundle: under the switch, then spaced down the rack
+            // The hooks that hold the bundle. The first is below the switch. The others go down
+            // the rack.
             const firstY = Math.max(...info.map((c) => c.py)) + 70;
             const lastY = Math.max(...info.map((c) => (c.top ? c.jy - 60 : c.jy + 10)));
             const ringYs: number[] = [];
             for (let y = firstY; y < lastY - 40; y += 175) ringYs.push(y);
 
-            // bundle squeezes together at each hook and relaxes between them
+            // The bundle is narrow at each hook and wide between the hooks.
             const pinch = (y: number) => 1 - 0.45 * Math.max(0, ...ringYs.map((r) => Math.exp(-(((y - r) / 26) ** 2))));
+            /** Returns the x position of cable `k` in the bundle at height `y`. */
             const laneX = (k: number, y: number) =>
                 center + (k - (n - 1) / 2) * GAP * pinch(y) + Math.sin(y / 46 + k * 1.7) * 2.2 * pinch(y);
 
             const cables: Cable[] = info.map((c) => {
                 const start: Plug = { x: c.px, y: c.py, flip: false };
-                const enter = firstY - 34 + (n - 1 - c.k) * 5;   // right-hand ports join higher
+                const enter = firstY - 34 + (n - 1 - c.k) * 5; // the cables of the right ports go into the bundle higher
                 const exitY = c.top
-                    ? c.jy - BOOT - 46 - (n - c.k) * 6              // leave above the device
-                    : c.jy + BOOT - 18;                              // leave level with the plug
+                    ? c.jy - BOOT - 46 - (n - c.k) * 6 // leave the bundle above the device
+                    : c.jy + BOOT - 18; // leave the bundle at the height of the plug
 
-                // everything up to where the cable leaves the bundle never moves
+                // The part from the port to the end of the bundle never moves.
                 const s: Pt = [c.px, c.py + BOOT];
                 const e0: Pt = [laneX(c.k, enter), enter];
                 const pts: Pt[] = [e0];
@@ -131,7 +162,7 @@ export default function Cables() {
                 pts.push(last);
                 const fixed = `M ${s[0]} ${s[1]} C ${s[0]} ${s[1] + 34} ${e0[0] - 2} ${enter - 30} ${e0[0]} ${e0[1]}` + through(pts);
 
-                // the last loop into the device follows it when it lifts on hover
+                // The last part goes into the device. It moves when the device moves.
                 const build = (lift: number): Built => {
                     if (c.top) {
                         const jy = c.jy + lift;
@@ -169,7 +200,7 @@ export default function Cables() {
         return () => ro.disconnect();
     }, []);
 
-    // ---------- cables follow the nodes when they lift on hover ----------
+    // ---------- the cables move with the devices ----------
     useLayoutEffect(() => {
         const root = svg.current;
         const rack = root?.parentElement;
@@ -183,14 +214,17 @@ export default function Cables() {
             const paths = root.querySelectorAll<SVGPathElement>(`[data-cable="${c.id}"] path, path[data-shadow="${c.id}"]`);
             const plug = root.querySelector<SVGGElement>(`[data-plug-end="${c.id}"]`);
             const s = { lift: 0, hop: 0 };
+            /** Draws the cable and its plug at their current height. */
             const draw = () => {
                 const b = c.build(s.lift + s.hop);
                 paths.forEach((p) => p.setAttribute("d", b.d));
                 plug?.setAttribute("transform", plugTransform(b.end));
             };
+            /** Moves the cable to a height. */
             const to = (lift: number) => gsap.to(s, { lift, duration: 0.25, ease: "power2.out", overwrite: true, onUpdate: draw });
-            // follows the drive whether you point at it or at its name
+            // The cable follows the active project, from its drive or from its name.
             let up = false;
+            /** Moves the cable up when its project becomes active, and down after that. */
             const sync = () => {
                 const now = getActive() === c.id;
                 if (now === up) return;
@@ -209,12 +243,14 @@ export default function Cables() {
         return () => offs.forEach((f) => f());
     }, [state.cables]);
 
-    // ---------- packets: speed and direction follow your scrolling ----------
+    // ---------- packets: the scroll controls the speed and the direction ----------
     useLayoutEffect(() => {
         const root = svg.current;
         if (!root || !state.cables.length) return;
         if (reducedMotion()) return;
 
+        // One packet. The normal packets use pos, speed, dir and len. The large packet of a port
+        // click (`big`) uses its start time `t0` and its duration `dur`.
         type Packet = { g: SVGGElement; halo: SVGPathElement; trail: SVGPathElement; head: SVGPathElement; alive: boolean; pos: number; speed: number; dir: 1 | -1; len: number; big: boolean; t0: number; dur: number };
         const lines = state.cables.map((c) => {
             const g = root.querySelector<SVGGElement>(`[data-cable="${c.id}"]`)!;
@@ -226,17 +262,19 @@ export default function Cables() {
                 head: p.querySelector<SVGPathElement>(".packet-head")!,
                 alive: false, pos: 0, speed: 0, dir: 1, len: 0, big: false, t0: 0, dur: 0,
             }));
+            // L is the length of the cable. acc counts up to the next packet.
             return { id: c.id, g, body, packets, L: body.getTotalLength(), acc: Math.random() };
         });
 
         let lastY = window.scrollY, v = 0, frame = 0, hot = "";
-        let quietUntil = 0, quietTimer = 0; // while a port packet flies, the rest of the traffic hushes
+        let quietUntil = 0, quietTimer = 0; // during a port packet, all the other traffic stops
 
-        // one big bright packet, timed to arrive with the camera (switch port clicks)
+        // Send one large, bright packet when the visitor clicks a switch port. It arrives at the
+        // same time as the camera.
         cameraState.firePacket = (id, duration) => {
             const l = lines.find((x) => x.id === id);
             if (!l) return;
-            // hush everything else so this one is the only thing moving
+            // Stop all the other packets, so that only this one moves.
             quietUntil = performance.now() + duration * 1000;
             root.classList.add("is-quiet");
             window.clearTimeout(quietTimer);
@@ -253,49 +291,51 @@ export default function Cables() {
             p.dur = duration * 1000;
             p.g.classList.add("is-big");
             p.g.style.opacity = "1";
-            // the whole cable glows while it carries the packet
+            // The cable glows while it carries the packet.
             l.g.classList.add("is-firing");
             window.setTimeout(() => l.g.classList.remove("is-firing"), duration * 1000 + 250);
         };
 
+        /** Shows only the part of a path between `from` and `to`. `L` is the length of the path. */
         const dash = (el: SVGPathElement, from: number, to: number, L: number) => {
             el.style.strokeDasharray = `${Math.max(0.1, to - from)} ${L + 200}`;
             el.style.strokeDashoffset = `${-from}`;
         };
 
+        /** Runs for each frame: it adds new packets and moves all the packets. */
         const tick = (_t: number, deltaMs: number) => {
             const dt = Math.min(deltaMs, 50) / 1000;
             if (!dt) return;
 
-            // scroll velocity, smoothed
+            // The smooth speed of the scroll.
             const y = window.scrollY;
             v += ((y - lastY) / dt - v) * 0.12;
             lastY = y;
             const speedT = Math.min(1, Math.abs(v) / FULL_SPEED);
             const dir: 1 | -1 = v < -15 ? -1 : 1;
 
-            // the stage you're heading toward
+            // The stop that the visitor goes to.
             const idx = cameraState.progress * (stages.length - 1);
             const target = Math.abs(v) > 20 ? (dir > 0 ? Math.ceil(idx - 0.02) : Math.floor(idx + 0.02)) : Math.round(idx);
             const stageId = stages[Math.max(0, Math.min(stages.length - 1, target))].id;
             const active = new Set(STAGE_CABLES[stageId] ?? []);
 
-            // light up the cables that lead there while you're scrolling
+            // During a scroll, the cables that go to that stop glow.
             const moving = speedT > 0.02;
             const key = [...active].join() + moving;
-            // phones: skip the glow. Toggling it repaints the whole rack every
-            // frame while you scroll, which is what made scrolling choppy.
+            // On phones, there is no glow. It makes the browser paint the full rack again for
+            // each frame, and the scroll is then not smooth.
             if (!PHONE && key !== hot) {
                 hot = key;
                 lines.forEach((l) => l.g.classList.toggle("is-hot", moving && active.has(l.id)));
             }
 
-            if (++frame % 30 === 0) lines.forEach((l) => (l.L = l.body.getTotalLength())); // hover can stretch a cable
+            if (++frame % 30 === 0) lines.forEach((l) => (l.L = l.body.getTotalLength())); // a cable can become longer when its device moves
 
             for (const l of lines) {
                 const on = active.has(l.id);
-                // packets per second on this cable
-                // phones: no background traffic (the port-click packet still runs)
+                // The number of packets each second on this cable. On phones, only the port
+                // packets run.
                 const rate = PHONE ? 0 : on ? 0.3 + speedT * 9 : 0.08 + speedT * 1.4;
                 l.acc = performance.now() < quietUntil ? 0 : l.acc + rate * dt;
                 while (l.acc >= 1) {
@@ -305,7 +345,7 @@ export default function Cables() {
                     p.alive = true;
                     p.dir = dir;
                     p.speed = (160 + speedT * 1300) * (0.85 + Math.random() * 0.3);
-                    p.len = 8 + speedT * 70;               // longer trails when you scroll fast
+                    p.len = 8 + speedT * 70; // a fast scroll makes a longer trail
                     p.pos = dir > 0 ? 0 : l.L;
                     p.g.style.opacity = "1";
                 }
@@ -313,7 +353,7 @@ export default function Cables() {
                 for (const p of l.packets) {
                     if (!p.alive) continue;
                     if (p.big) {
-                        // same ease-out as the camera, so the packet stays in frame the whole trip
+                        // This is the same easing as the camera, so the packet stays in view.
                         const k = Math.min(1, (performance.now() - p.t0) / p.dur);
                         p.pos = (1 - Math.pow(1 - k, 3)) * (l.L + p.len);
                         if (k === 1) p.pos = l.L + p.len + 1;
@@ -323,7 +363,7 @@ export default function Cables() {
                     const head = p.pos, tail = p.pos - p.len * p.dir;
                     const a = Math.min(head, tail), b = Math.max(head, tail);
                     dash(p.trail, a, b, l.L);
-                    const hl = p.big ? 12 : 5; // head length
+                    const hl = p.big ? 12 : 5; // length of the head
                     const h0 = p.dir > 0 ? head - hl : head, h1 = p.dir > 0 ? head : head + hl;
                     dash(p.head, h0, h1, l.L);
                     dash(p.halo, h0 - 3, h1 + 3, l.L);
@@ -348,7 +388,7 @@ export default function Cables() {
     const { w, h, cables, rings, straps } = state;
     return (
         <svg ref={svg} className="cables" width={w} height={h} aria-hidden>
-            {/* shadow of the whole loom on the rack face */}
+            {/* the shadow of all the cables on the rack */}
             <g className="cable-shadows">
                 {cables.map((c) => <path key={c.id} data-shadow={c.id} d={c.build(0).d} />)}
             </g>
@@ -372,7 +412,7 @@ export default function Cables() {
                 );
             })}
 
-            {/* plugs: clear connector body + rubber boot in the cable's color */}
+            {/* plugs: a clear body and a rubber boot in the color of the cable */}
             {cables.map((c) => (
                 <g key={c.id}>
                     <PlugShape p={c.start} color={c.color[0]} />
@@ -380,7 +420,7 @@ export default function Cables() {
                 </g>
             ))}
 
-            {/* velcro straps */}
+            {/* straps */}
             {straps.map((s, i) => (
                 <g key={i} className="strap" transform={`translate(${s.x} ${s.y})`}>
                     <rect x={-s.w / 2 - 1} y={-4} width={s.w + 2} height={8} rx={3.5} />
@@ -388,7 +428,7 @@ export default function Cables() {
                 </g>
             ))}
 
-            {/* black cable hooks, mounted on the rail, crossing in front of the bundle */}
+            {/* black hooks on the rail, in front of the bundle */}
             {rings.map((r, i) => (
                 <g key={i} className="ring">
                     <rect x={r.x0} y={r.y - 4.5} width={r.x1 - r.x0} height={9} rx={4.5} />

@@ -5,9 +5,12 @@ import { experience, person, stack } from "../data/site";
 import { hasWriteup } from "../lib/writeups";
 import { usePageFocus } from "../hooks/usePageFocus";
 
-// /quick: everything on one plain page, for recruiters and anyone who'd
-// rather skim. Built from the same data as the rack, so it never goes out of
-// date.
+/**
+ * The quick view, at `/quick`: all the information on one plain page.
+ *
+ * It is for recruiters and for visitors who have little time. It uses the same data as the rack,
+ * so the two always agree.
+ */
 export default function Quick() {
     const page = useRef<HTMLElement>(null);
     usePageFocus(page);
@@ -62,6 +65,7 @@ export default function Quick() {
     );
 }
 
+/** One project in the list, with its links. */
 function Item({ p }: { p: Project }) {
     const { github, live } = p.links ?? {};
     return (

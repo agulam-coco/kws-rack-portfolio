@@ -4,8 +4,11 @@ import type { Project } from "../data/projects";
 import { pointAt, setActive, stopPointing, useActive } from "../lib/active";
 import { cameraState } from "../lib/cameraState";
 
-// A piece of hardware that is also a link. Pointing at it lights up the
-// project's name beside the rack, and clicking opens the write-up.
+/**
+ * A device on the rack that is also a link.
+ *
+ * When the visitor points at it, its project becomes active. A click opens the write-up.
+ */
 export default function ProjectTarget({ project, className, children }: {
     project: Project;
     className: string;
@@ -22,8 +25,9 @@ export default function ProjectTarget({ project, className, children }: {
             onPointerMove={(e) => {
                 if (e.pointerType !== "mouse") return;
                 const r = e.currentTarget.getBoundingClientRect();
-                pointAt(project.id, (e.clientX - r.left) / r.width); // drives sit side by side
+                pointAt(project.id, (e.clientX - r.left) / r.width); // the drives are side by side
             }}
+            // On the first screen, no project stays active after the mouse moves away.
             onPointerLeave={() => { stopPointing(); if (cameraState.stage === 0) setActive(null); }}
             onFocus={() => setActive(project.id)}
         >

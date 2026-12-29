@@ -1,11 +1,13 @@
+/* ---------- the flat cables ----------
+   The 3D rack hides these cables, but it keeps the glow and the packets (rack3d.css). */
 .cables {
     position: absolute;
     top: 0;
     left: 0;
     overflow: visible;
     pointer-events: none;
-    /* own GPU layer: packets redraw the cables every frame, and without this
-       the browser repaints the whole rack with them */
+    /* Give the cables their own layer. The packets change in each frame, and without this layer
+       the browser paints the full rack again. */
     will-change: transform;
 }
 
@@ -15,21 +17,21 @@
     stroke-linejoin: round;
 }
 
-/* soft shadow of the cables on the rack */
+/* The shadow of the cables on the rack. */
 .cable-shadows path {
     stroke: rgba(0, 0, 0, .32);
     stroke-width: 8;
     transform: translate(2.5px, 3.5px);
 }
 
-/* thin highlight down each cable so it reads as round */
+/* A thin bright line along each cable, so that it looks round. */
 .cable-shine {
     stroke: rgba(255, 255, 255, .55);
     stroke-width: .9;
     transform: translate(-.8px, -.7px);
 }
 
-/* RJ45 plug: clear body + rubber boot */
+/* The RJ45 plug: a clear body and a rubber boot. */
 .plug .plug-body {
     fill: rgba(225, 232, 226, .55);
     stroke: rgba(255, 255, 255, .7);
@@ -46,7 +48,7 @@
     stroke-width: .6;
 }
 
-/* velcro strap */
+/* The straps. */
 .strap rect {
     fill: #7dc444;
     stroke: rgba(0, 0, 0, .35);
@@ -57,7 +59,7 @@
     fill: #6aad35;
 }
 
-/* black D-ring cable hook */
+/* The black hooks. */
 .ring rect {
     fill: #121212;
     filter: drop-shadow(0 2px 2px rgba(0, 0, 0, .5));
@@ -68,7 +70,7 @@
     filter: none;
 }
 
-/* the cables leading where you're scrolling glow a little */
+/* The cables that go to the next stop glow during a scroll. */
 .cable-glow {
     stroke-width: 10;
     opacity: 0;
@@ -79,7 +81,7 @@
     opacity: .28;
 }
 
-/* packets: a soft halo, a fading trail, and a bright head */
+/* A packet: a soft glow, a trail and a bright head. */
 .packet {
     opacity: 0;
 }
@@ -88,7 +90,7 @@
     stroke-dasharray: 0 99999;
 }
 
-/* same green as the LEDs and the LCD, so data reads as "the rack talking" */
+/* The same green as the lights of the switch. */
 .packet-halo {
     stroke: rgba(93, 255, 138, .38);
     stroke-width: 13;
@@ -110,8 +112,8 @@
     }
 }
 
-/* ---------- switch port clicks ---------- */
-/* the port LED blinks fast, like real link activity */
+/* ---------- clicks on the switch ports ---------- */
+/* The port light blinks fast, like real network traffic. */
 .port.is-firing .jack .led {
     animation: port-blink .1s steps(2) 6;
 }
@@ -122,7 +124,7 @@
     }
 }
 
-/* the big packet from a port click: electric blue, so it never reads as normal traffic */
+/* The large packet of a port click is blue, so that it is different from the normal traffic. */
 .packet.is-big .packet-halo {
     stroke-width: 22;
     stroke: rgba(80, 190, 255, .55);
@@ -138,12 +140,12 @@
     stroke: #ffffff;
 }
 
-/* the cable carrying it glows */
+/* The cable that carries the large packet glows. */
 .cable.is-firing .cable-glow {
     opacity: .45;
 }
 
-/* while it flies: the other cables dim and their traffic stops */
+/* During that time, the other cables become less bright and their traffic stops. */
 .cables .cable {
     transition: opacity .25s ease;
 }

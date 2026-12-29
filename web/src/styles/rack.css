@@ -1,6 +1,6 @@
-/* ---------- frame ----------
-   Black rails in a white printed frame, like the real one. Drawn at 560px wide
-   and scaled by useScene. */
+/* ---------- the frame of the rack ----------
+   Black rails in a white printed frame, like the real rack. The width is 560px, and useScene
+   changes the scale. */
 .rack {
     --plastic: #f3f1ed;
     --plastic-low: #d9d6d0;
@@ -46,7 +46,7 @@
     --screw: #8c8984 0 1px, #1a1a1a 1.6px 3.4px, rgba(0, 0, 0, .16) 4px, transparent 5px;
     position: relative;
     margin-bottom: 6px;
-    padding: 18px 64px 18px 28px; /* 64px on the right is the cable channel */
+    padding: 18px 64px 18px 28px; /* the 64px on the right are for the cables */
     border-radius: 4px;
     background:
         radial-gradient(circle at 12px 12px, var(--screw)),
@@ -57,6 +57,7 @@
     box-shadow: inset 0 1px 0 #fff, inset 0 -2px 2px rgba(0, 0, 0, .12);
 }
 
+/* A small round light. */
 .led {
     display: inline-block;
     width: 8px;
@@ -66,6 +67,7 @@
     box-shadow: 0 0 6px var(--led);
 }
 
+/* The jack of a device. */
 .rj45 {
     position: absolute;
     width: 16px;
@@ -75,7 +77,7 @@
     box-shadow: inset 0 4px 4px #000, 0 0 0 2px #1a1c1f;
 }
 
-/* ---------- switch ---------- */
+/* ---------- the switch ---------- */
 .switch-plate { margin-top: 40px; }
 
 .switch {
@@ -129,7 +131,7 @@
 .port:focus-visible .jack { outline: 3px solid #fff; outline-offset: 3px; }
 .port:focus-visible .port-label { text-decoration: underline 2px; text-underline-offset: 3px; }
 
-/* ---------- vent ---------- */
+/* ---------- the ventilation plate ---------- */
 .vent {
     padding-top: 10px;
     padding-bottom: 10px;
@@ -141,15 +143,14 @@
     background: repeating-linear-gradient(90deg, #1d1915 0 24px, transparent 24px 32px);
 }
 
-/* ---------- projects shelf ---------- */
+/* ---------- the Projects shelf ---------- */
 
 .bay {
     width: max-content;
     margin: 0 auto;
     display: flex;
     gap: 3px;
-    padding: 46px 4px 4px;
-    /* top space = where cables turn into the nodes */
+    padding: 46px 4px 4px; /* the cables go into the drives in the top space */
     background: #0a0a0a;
     border-radius: 3px;
     box-shadow: inset 0 3px 10px rgba(0, 0, 0, .9);
@@ -172,12 +173,11 @@
 
 .node .rj45 {
     top: -9px;
-    left: calc(50% - 8px);
-    /* centered without translate, so the cable code can measure it */
+    left: calc(50% - 8px); /* no translate here, because the cable code cannot measure it */
     z-index: 2;
 }
 
-/* hex mesh vent */
+/* The mesh at the top of a drive. */
 .node-top {
     position: relative;
     flex: 0 0 50%;
@@ -203,7 +203,7 @@
     text-shadow: 0 0 2px #000, 0 0 4px #000;
 }
 
-/* colored band across the seam */
+/* The band in the color of the project. */
 .node-band {
     position: absolute;
     top: 50%;
@@ -217,7 +217,7 @@
         inset 0 1px 0 rgba(255, 255, 255, .35);
 }
 
-/* solid lower body with front I/O */
+/* The bottom half of a drive, with its ports. */
 .node-bottom {
     flex: 1;
     display: flex;
@@ -261,7 +261,7 @@
     height: 5px;
 }
 
-/* ---------- builds shelf ---------- */
+/* ---------- the Builds shelf ---------- */
 .builds {
     display: flex;
     gap: 14px;
@@ -279,7 +279,7 @@
     color: #eee;
 }
 
-/* amp head */
+/* The guitar amplifier. */
 .amp {
     flex: 1.3;
     background: #151515;
@@ -314,7 +314,7 @@
     box-shadow: 0 0 8px #ff3b30;
 }
 
-/* rack-mount pi tray */
+/* The Raspberry Pi unit. */
 .pi {
     flex: 1;
     background: linear-gradient(180deg, #2b2d30, #16181a);
@@ -385,7 +385,7 @@
     }
 }
 
-/* desk mixer: five faders, five lights */
+/* The mixer: five faders for five lights. */
 .mixer {
     flex: 1.1;
     display: flex;
@@ -413,11 +413,11 @@
     position: relative;
     flex: 1;
     cursor: grab;
-    touch-action: none; /* dragging a fader shouldn't scroll the page */
+    touch-action: none; /* the page must not scroll when a fader moves */
     -webkit-tap-highlight-color: transparent;
 }
 
-/* the slot */
+/* The slot of a fader. */
 .fader::before {
     content: "";
     position: absolute;
@@ -426,7 +426,7 @@
     background: #050505;
 }
 
-/* the first time you see the mixer, the faders run up and back once */
+/* When the visitor first sees the mixer, the faders move up and back one time. */
 .mixer.is-hinting .fader[aria-pressed="false"] .fader-cap { animation: fader-hint .9s cubic-bezier(.4, 0, .3, 1); }
 .mixer.is-hinting .fader:nth-child(3) .fader-cap { animation-delay: .1s; }
 .mixer.is-hinting .fader:nth-child(4) .fader-cap { animation-delay: .2s; }
@@ -452,7 +452,7 @@
 .fader[aria-pressed="true"] .fader-cap { bottom: calc(100% - 13px); }
 .fader:focus-visible .fader-cap { outline: 2px solid #fff; outline-offset: 2px; }
 
-/* ---------- things you can open ---------- */
+/* ---------- the parts that open a project ---------- */
 .project-target {
     display: block;
     color: inherit;
@@ -466,8 +466,8 @@
 .project-target .pi-face, .project-target .power { display: grid; }
 .project-target.node { display: flex; }
 
-/* white with black round it, so it shows on the black bay, the white plates
-   and under any of the lights */
+/* A white line with a black edge. It is easy to see on the black shelf, on the white plates and
+   in all the lights. */
 .project-target:focus-visible,
 .dots:focus-visible {
     outline: 3px solid #fff;
@@ -475,8 +475,8 @@
     box-shadow: 0 0 0 7px #000;
 }
 
-/* a lifted drive still catches the mouse where it used to be, so it doesn't
-   drop and lift again when you're on its bottom edge */
+/* A drive that moved up also reacts to the mouse in its old position. If not, it moves down and
+   up again when the mouse is at its bottom edge. */
 .project-target.is-active::after {
     content: "";
     position: absolute;
@@ -488,7 +488,7 @@
     .amp.is-active, .pi.is-active { transform: translateY(-4px); }
 }
 
-/* ---------- bottom ---------- */
+/* ---------- the bottom panel ---------- */
 .bottom { margin-bottom: 0; }
 
 .dots {

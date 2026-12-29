@@ -3,7 +3,7 @@ import { addresses, expect, expectFile, open, test } from "./helpers";
 
 test("every link, picture, video and icon on every page exists", async ({ page, request }) => {
     test.setTimeout(240_000);
-    const found = new Map<string, string>(); // address -> a page it's on
+    const found = new Map<string, string>(); // address -> a page that contains it
     for (const path of PATHS) {
         await open(page, path);
         for (const a of await addresses(page)) if (!found.has(a)) found.set(a, path);
@@ -21,7 +21,7 @@ test("every link, picture, video and icon on every page exists", async ({ page, 
     }
 });
 
-// The words on a link decide where it has to go.
+// The text of a link shows its correct address.
 test("links go where they say on every page", async ({ page }) => {
     test.setTimeout(180_000);
     for (const path of PATHS) {
@@ -61,7 +61,7 @@ test("quick view: each project's own links are right", async ({ page }) => {
 for (const p of PROJECTS) {
     test(`clicking ${p.name} on the home page opens its write-up`, async ({ page }) => {
         await open(page, "/");
-        // go to it the way a visitor does: the switch brings its shelf into view
+        // Go there as a visitor does: the switch brings the shelf into view.
         await page.locator(`.port[data-port="${p.id}"]`).press("Enter");
         const name = page.locator(`.panel li[data-name="${p.id}"] a b`);
         await expect(name).toHaveText(p.name);
