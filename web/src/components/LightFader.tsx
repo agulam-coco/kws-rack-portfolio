@@ -1,9 +1,14 @@
 import { lights, setLight, useLight } from "../lib/lights";
 
-// The same five lights as the mixer on the rack, laid along one fader, for
-// people who haven't found the mixer yet.
+/** The index of the last light. */
 const last = lights.length - 1;
 
+/**
+ * The light fader below the name.
+ *
+ * It controls the same five lights as the mixer on the rack. It is for visitors who did not find
+ * the mixer.
+ */
 export default function LightFader() {
     const on = useLight();
     return (

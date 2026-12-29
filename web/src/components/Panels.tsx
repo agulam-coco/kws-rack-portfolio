@@ -7,12 +7,15 @@ import { pointAt, setActive, stopPointing, takeAsked, useActive } from "../lib/a
 import { cameraState, onStageChange } from "../lib/cameraState";
 import { isNarrow } from "../lib/screen";
 
-// The words beside the rack: big names, and one spinning token and one line for the
-// one you're pointing at. On phones it all just sits under the rack.
+/**
+ * The text beside the rack: the names of the projects, with one token and one line for the active
+ * project. On phones, all the projects are below the rack.
+ */
 export default function Panels() {
     const [stage, setStage] = useState(cameraState.stage);
     useEffect(() => onStageChange(setStage), []);
     const here = stages[stage].id;
+    // The first screen and the contact panel have no active project.
     useEffect(() => { if (here === "home" || here === "contact") setActive(null); }, [here]);
 
     return (
@@ -24,21 +27,26 @@ export default function Panels() {
     );
 }
 
-// every panel can be tabbed into; focusing one scrolls to it (useScene)
+/**
+ * Returns the attributes that all panels have. The keyboard focus can go to a closed panel, and
+ * `useScene` then scrolls to it.
+ */
 const props = (id: StageId, open: boolean) => ({
     className: `panel${open ? " is-open" : ""}`,
     "data-panel": id,
 });
 
+/** The panel for one shelf: the list of its projects. */
 function Shelf({ id, list, open }: { id: StageId; list: Project[]; open: boolean }) {
     const active = useActive();
     const first = list[0].id;
     const shown = list.some((p) => p.id === active) ? active : first;
 
-    // arriving on a shelf picks the project you asked for, or its first
+    // When the visitor arrives on a shelf, make a project active: the one that the visitor asked
+    // for, or the first one.
     useEffect(() => {
         if (!open || isNarrow()) return;
-        // tabbed here: stay on the one that has focus, not the first
+        // If the keyboard focus is on a project, keep that project.
         const held = document.activeElement?.closest<HTMLElement>("[data-project], [data-name]")?.dataset;
         const focused = held?.project ?? held?.name;
         if (focused && list.some((p) => p.id === focused)) return setActive(focused);
@@ -56,7 +64,7 @@ function Shelf({ id, list, open }: { id: StageId; list: Project[]; open: boolean
                             onPointerMove={(e) => {
                                 if (e.pointerType !== "mouse") return;
                                 const r = e.currentTarget.querySelector("b")!.getBoundingClientRect();
-                                pointAt(p.id, (e.clientY - r.top) / r.height); // names are stacked
+                                pointAt(p.id, (e.clientY - r.top) / r.height); // the names are one above the other
                             }}
                             onPointerLeave={stopPointing}
                             onFocus={() => setActive(p.id)}
@@ -74,6 +82,7 @@ function Shelf({ id, list, open }: { id: StageId; list: Project[]; open: boolean
     );
 }
 
+/** The contact panel: the jobs, the school and the links. */
 function Contact({ open }: { open: boolean }) {
     const links = [
         [person.email, `mailto:${person.email}`],

@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-// Tests run against the production build, the same files Vercel serves.
+// The tests use the production build, which contains the same files as Vercel.
 export default defineConfig({
     testDir: "tests",
     fullyParallel: true,
@@ -19,7 +19,8 @@ export default defineConfig({
     projects: [
         { name: "desktop", testIgnore: /(mobile|external)\.spec/, use: { ...devices["Desktop Chrome"] } },
         { name: "mobile", testMatch: /(mobile|pages|boot|keyboard)\.spec/, use: { ...devices["iPhone 13"], defaultBrowserType: "chromium" } },
-        // other people's sites: kept apart so their bad day is easy to tell from a bug here
+        // The links to other sites have their own project, so that you can see if a failure comes
+        // from a different site.
         { name: "external", testMatch: /external\.spec/ },
     ],
 });

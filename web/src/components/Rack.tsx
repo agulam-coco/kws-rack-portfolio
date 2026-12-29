@@ -7,6 +7,7 @@ import RackHandle from "./units/RackHandle";
 import Cables from "./Cables";
 import { useRack3d } from "../hooks/useRack3d";
 
+/** The server rack, from top to bottom. `useRack3d` draws the 3D rack behind these flat parts. */
 export default function Rack() {
     const rack = useRack3d();
     return (

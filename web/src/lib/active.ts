@@ -1,36 +1,50 @@
 import { useSyncExternalStore } from "react";
 
-// The project you're pointing at, by its drive on the rack or by its name in
-// the list. Both light up together, and the cable follows (Cables.tsx).
+/**
+ * The active project: the one that the visitor points at.
+ *
+ * The visitor can point at its drive on the rack or at its name in the list. The two become
+ * bright together, and the cable moves with the drive (`Cables.tsx`).
+ */
 let current: string | null = null;
 const listeners = new Set<() => void>();
 
+/** Sets the active project and tells all listeners. `null` means no project. */
 export function setActive(id: string | null) {
     if (id === current) return;
     current = id;
     listeners.forEach((fn) => fn());
 }
+
+/** Returns the id of the active project, or `null`. */
 export const getActive = () => current;
+/** Calls `fn` after each change. Returns a function that removes the listener. */
 export const onActive = (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; };
+/** React hook that returns the id of the active project. */
 export const useActive = () => useSyncExternalStore(onActive, getActive);
 
-// ---------- pointing with a mouse ----------
-// The one you're on stays locked until you clearly move to another: the mouse
-// has to be in the middle 60% of it and rest there for a moment. The edges
-// never switch, so two neighbors can't fight, and you can cross a name on the
-// way up to a token without losing it.
-const EDGE = 0.2;   // how much of each side doesn't count
-const REST = 90;    // ms
+// ---------- how to point with a mouse ----------
+// The active project changes only when the visitor clearly moves to a different one. The mouse
+// must stay in the middle 60% of that project for a short time. Thus two adjacent projects do not
+// compete, and the mouse can cross a name on its way to a token.
+const EDGE = 0.2; // the part at each side that does not count
+const REST = 90; // ms that the mouse must stay
 
 let waiting: string | null = null;
 let timer = 0;
 
+/** Cancels a change that waits for the mouse to stay. */
 export function stopPointing() {
     window.clearTimeout(timer);
     waiting = null;
 }
 
-// along: 0 at one edge of the target, 1 at the other
+/**
+ * Reports that the mouse is on a project.
+ *
+ * @param id - The project below the mouse.
+ * @param along - The position on the project: 0 at one edge, 1 at the opposite edge.
+ */
 export function pointAt(id: string, along: number) {
     if (id === current || along < EDGE || along > 1 - EDGE) return stopPointing();
     if (waiting === id) return;
@@ -39,14 +53,22 @@ export function pointAt(id: string, along: number) {
     timer = window.setTimeout(() => { waiting = null; setActive(id); }, REST);
 }
 
-// ---------- asked for by name ----------
-// A switch port leads to one project. The shelf you land on picks that one
-// instead of its first.
+// ---------- a project that a switch port asks for ----------
+// A switch port goes to one project. The shelf then selects that project, not its first one.
 let asked: { id: string; until: number } | null = null;
+/** Asks for a project. The request is valid for 3 seconds. */
 export const askFor = (id: string) => { asked = { id, until: performance.now() + 3000 }; };
+
+/**
+ * Gets the request, if it is for this shelf.
+ *
+ * @param ids - The projects on the shelf.
+ * @returns The project id, `null` if there is no request, or `"elsewhere"` if the request is for
+ *   a different shelf.
+ */
 export function takeAsked(ids: string[]): string | "elsewhere" | null {
     if (!asked || performance.now() > asked.until) return asked = null;
-    if (!ids.includes(asked.id)) return "elsewhere"; // only passing by this shelf
+    if (!ids.includes(asked.id)) return "elsewhere"; // the page only goes past this shelf
     const { id } = asked;
     asked = null;
     return id;

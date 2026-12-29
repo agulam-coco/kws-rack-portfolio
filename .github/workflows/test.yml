@@ -1,10 +1,11 @@
+# Tests the site after each push, on each pull request and one time each week.
 name: Test site
 
 on:
   push:
   pull_request:
   schedule:
-    - cron: "17 14 * * 1" # Mondays too: other people's links break without a push
+    - cron: "17 14 * * 1" # each Monday, because a link to a different site can fail without a push
   workflow_dispatch:
 
 permissions:

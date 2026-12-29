@@ -1,29 +1,46 @@
 import {
     ACESFilmicToneMapping, BufferGeometry, CatmullRomCurve3, Color, CylinderGeometry, DirectionalLight,
     ExtrudeGeometry, Group, HemisphereLight, Mesh, MeshStandardMaterial, type MeshStandardMaterialParameters,
-    PCFShadowMap, PerspectiveCamera, Scene, Shape, 
+    PCFShadowMap, PerspectiveCamera, Scene, Shape,
     TubeGeometry, Vector3, WebGLRenderer,
 } from "three";
 import { getBlend, lights } from "../lights";
 import { isNarrow, reducedMotion } from "../screen";
 import { grain, layerLines, wear, weave } from "./textures";
 
-// The rack in 3D, seen straight on. The page's own rack stays where it is, with
-// its links, labels and lights, and only stops painting its flat surfaces
-// (.is-3d in rack3d.css). Everything here is measured off it, so the two can't
-// drift apart. It only draws when something on the rack has changed.
+/**
+ * The 3D rack, seen from the front.
+ *
+ * The flat rack of the page stays in its position, with its links, text and lights. It only stops
+ * the paint of its surfaces (`.is-3d` in `rack3d.css`). This code measures all the sizes from the
+ * flat rack, so the two always agree. It draws a frame only when something on the rack changes.
+ */
 
-const PAD = 32;          // room round the rack for parts that hop past its edge
-const FAR = 4000;        // camera distance: long, so there's very little perspective
-const BOOT = 11;         // rubber boot behind each plug (matches Cables.tsx)
+const PAD = 32; // space around the rack, for parts that hop past its edge
+const FAR = 4000; // camera distance; it is large, so there is almost no perspective
+const BOOT = 11; // length of the boot behind each plug (the same as in Cables.tsx)
+// The height of the cables above the plates.
 const CABLE_Z = 17;
 
+/** A rectangle, in rack pixels. */
 type Box = { x: number; y: number; w: number; h: number };
+/** A 3D part that moves with an element. `rest` is the position of the element at rest. */
 type Mover = { el: HTMLElement; group: Group; rest: Box };
+
+/**
+ * A 3D cable. `paths` is its SVG path, and `d` is the last value of that path. `sway` and `speed`
+ * control how it swings.
+ */
 type Loom = { paths: SVGPathElement; group: Group; d: string; pts: Vector3[]; sway: number; speed: number; color: string };
 
+/**
+ * Draws the 3D rack behind the flat rack.
+ *
+ * @param rack - The flat rack element.
+ * @returns A function that removes the 3D rack.
+ */
 export function rack3d(rack: HTMLElement) {
-    // ask first: without WebGL, three.js logs an error instead of just failing
+    // Do this check first. Without WebGL, three.js writes an error to the console.
     if (!document.createElement("canvas").getContext("webgl2")) return () => { };
     const canvas = document.createElement("canvas");
     canvas.className = "rack-3d";
@@ -35,24 +52,26 @@ export function rack3d(rack: HTMLElement) {
     renderer.toneMapping = ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.12;
 
-    // ---------- surfaces: all matte ----------
+    // ---------- surfaces: almost all are matte ----------
     const lines = layerLines(), speck = grain(), dust = wear(), cloth = weave();
     const mats = new Map<string, MeshStandardMaterial>();
+    /** Returns the material for `key`. It makes the material on the first call. */
     const mat = (key: string, p: MeshStandardMaterialParameters) =>
         mats.get(key) ?? mats.set(key, new MeshStandardMaterial({ roughness: 0.86, metalness: 0, ...p })).get(key)!;
+    // The materials of the rack. pla is the white printed plastic, and hole is the dark color in
+    // each opening.
     const pla = () => mat("pla", { color: "#eeebe4", map: dust, bumpMap: lines, bumpScale: 0.9, roughness: 0.78 });
     const black = (c = "#2a2c2f") => mat(`black${c}`, { color: c, bumpMap: speck, bumpScale: 0.8 });
     const hole = () => mat("hole", { color: "#060606", roughness: 1 });
     const brass = () => mat("brass", { color: "#c49a52", metalness: 0.75, roughness: 0.45 });
     const steel = () => mat("steel", { color: "#2b2b2d", metalness: 0.55, roughness: 0.55 });
-
-    const alloy = () => mat("alloy", { color: "#8d9096", metalness: 0.45, roughness: 0.55 }); // port shells
+    const alloy = () => mat("alloy", { color: "#8d9096", metalness: 0.45, roughness: 0.55 }); // metal around the ports
 
     // ---------- the camera and the room's light ----------
     const scene = new Scene();
     const camera = new PerspectiveCamera();
     const sky = new HemisphereLight("#fff6ea", "#8a7f86", 1.5);
-    const sun = new DirectionalLight("#fff1de", 1.9); // upper left
+    const sun = new DirectionalLight("#fff1de", 1.9); // from the upper left
     const fill = new DirectionalLight("#dfe6ff", 0.35);
     sun.castShadow = true;
     sun.shadow.radius = 4;
@@ -62,10 +81,12 @@ export function rack3d(rack: HTMLElement) {
     scene.add(sky, sun, sun.target, fill);
 
     let W = 0, H = 0;
+    // X and Y change rack pixels into the 3D world, where 0 is the center.
     const X = (px: number) => px - W / 2;
     const Y = (py: number) => H / 2 - py;
 
     // ---------- shapes ----------
+    /** Draws a rectangle with round corners. */
     const rounded = (w: number, h: number, r: number, shape = new Shape(), x = 0, y = 0) => {
         r = Math.min(r, w / 2, h / 2);
         shape.moveTo(x + r, y);
@@ -80,6 +101,7 @@ export function rack3d(rack: HTMLElement) {
         return shape;
     };
 
+    /** Adds an object to the scene or to a group. */
     const add = (to: Group | Scene, geo: BufferGeometry, m: MeshStandardMaterial, x: number, y: number, z: number) => {
         const mesh = new Mesh(geo, m);
         mesh.position.set(x, y, z);
@@ -88,7 +110,17 @@ export function rack3d(rack: HTMLElement) {
         return mesh;
     };
 
-    // a slab whose front face is at z = front. `holes` are cut right through it.
+    /**
+     * Adds a plate with bevels.
+     *
+     * @param to - The parent of the plate.
+     * @param b - The rectangle of the plate.
+     * @param depth - The thickness.
+     * @param front - The z position of the front surface.
+     * @param m - The material.
+     * @param r - The corner radius.
+     * @param holes - The rectangles to cut through the plate.
+     */
     function slab(to: Group | Scene, b: Box, depth: number, front: number, m: MeshStandardMaterial, r = 3, holes: Box[] = []) {
         const bevel = Math.min(1.4, depth / 3, b.w / 6, b.h / 6);
         const shape = rounded(b.w - bevel * 2, b.h - bevel * 2, r, new Shape(), X(b.x) + bevel, Y(b.y + b.h) + bevel);
@@ -99,13 +131,14 @@ export function rack3d(rack: HTMLElement) {
         return add(to, geo, m, 0, 0, front - depth + bevel);
     }
 
-    // a round part standing out towards you
+    /** Adds a round part that points toward you. `cx` and `cy` are its center. */
     function puck(to: Group | Scene, cx: number, cy: number, r: number, depth: number, front: number, m: MeshStandardMaterial) {
         const geo = new CylinderGeometry(r * 0.9, r, depth, 20);
         geo.rotateX(Math.PI / 2);
         return add(to, geo, m, X(cx), Y(cy), front - depth / 2);
     }
 
+    /** Adds a screw with a cross in its head. */
     function screw(to: Group | Scene, x: number, y: number, z: number) {
         puck(to, x, y, 4.2, 2.6, z + 2.6, steel());
         slab(to, { x: x - 2.4, y: y - 0.6, w: 4.8, h: 1.2 }, 0.6, z + 3, hole(), 0);
@@ -113,19 +146,25 @@ export function rack3d(rack: HTMLElement) {
     }
 
     // ---------- measuring the page's rack ----------
+    /** Measures an element in its rest position. */
     const offset = (el: HTMLElement): Box => {
         let x = 0, y = 0;
         for (let n: HTMLElement | null = el; n && n !== rack; n = n.offsetParent as HTMLElement | null) { x += n.offsetLeft; y += n.offsetTop; }
         return { x, y, w: el.offsetWidth, h: el.offsetHeight };
     };
-    // the same, but where it is this instant, hops and hovers included
+    /**
+     * Measures an element in its position now, with its hops and lifts. `home` is the rectangle
+     * of the rack, and `s` is its scale.
+     */
     const live = (el: Element, home: DOMRect, s: number): Box => {
         const r = el.getBoundingClientRect();
         return { x: (r.left - home.left) / s, y: (r.top - home.top) / s, w: r.width / s, h: r.height / s };
     };
+    /** Finds all the elements of the rack that agree with a selector. */
     const all = (sel: string) => [...rack.querySelectorAll<HTMLElement>(sel)];
 
     // ---------- the parts ----------
+    /** Adds a jack: a frame, a dark hole and eight contacts. */
     function jackSocket(to: Group | Scene, b: Box, front: number) {
         const lip = 2.5;
         const outer = { x: b.x - lip, y: b.y - lip, w: b.w + lip * 2, h: b.h + lip * 2 };
@@ -136,6 +175,7 @@ export function rack3d(rack: HTMLElement) {
         }
     }
 
+    /** Adds the back plate, the two rails with their holes, and the handles. */
     function frame() {
         const back = { x: 0, y: 40, w: W, h: H - 40 };
         slab(scene, back, 10, -26, black("#141416"), 6);
@@ -155,6 +195,7 @@ export function rack3d(rack: HTMLElement) {
         }
     }
 
+    /** Adds the plates, with their holes and screws. */
     function plates() {
         for (const el of all(".plate")) {
             const b = offset(el);
@@ -172,25 +213,27 @@ export function rack3d(rack: HTMLElement) {
         }
     }
 
+    /** Adds the switch and its jacks. */
     function switchPanel() {
         slab(scene, offset(rack.querySelector<HTMLElement>(".switch")!), 8, 5, black("#34373c"), 4);
         for (const el of all(".port .jack")) jackSocket(scene, offset(el), 6);
     }
 
+    /** Adds the parts of a drive. */
     function node(g: Group, el: HTMLElement) {
         const b = offset(el);
         const accent = el.style.getPropertyValue("--accent") || "#888";
         slab(g, b, 30, 6, black("#222427"), 3);
         const top = offset(el.querySelector<HTMLElement>(".node-top")!);
         slab(g, { x: top.x + 2, y: top.y + 2, w: top.w - 4, h: top.h - 4 }, 2, 7.5, black("#2f3236"), 2);
-        // the hex mesh: one geometry, many holes
+        // The mesh. All the holes use the same geometry.
         const dot = new CylinderGeometry(2.1, 2.1, 1.2, 6);
         dot.rotateX(Math.PI / 2);
         for (let row = 0, y = top.y + 7; y < top.y + top.h - 6; y += 5, row++) {
             for (let x = top.x + 7 + (row % 2) * 3; x < top.x + top.w - 6; x += 6) add(g, dot, hole(), X(x), Y(y), 7.4).castShadow = false;
         }
         const band = offset(el.querySelector<HTMLElement>(".node-band")!);
-        band.y -= band.h / 2; // the page centers it on the seam with `translate`
+        band.y -= band.h / 2; // the CSS moves the band by half its height with `translate`
         slab(g, band, 4, 11, mat(`band${accent}`, { color: accent, bumpMap: speck, bumpScale: 0.4, roughness: 0.7 }), 2);
         for (const u of el.querySelectorAll<HTMLElement>(".usb")) {
             const s = offset(u);
@@ -208,6 +251,7 @@ export function rack3d(rack: HTMLElement) {
         puck(g, p.x + p.w / 2, p.y + p.h / 2, 7, 3, 9.4, black("#141414"));
     }
 
+    /** Adds the parts of the amplifier. */
     function amp(g: Group, el: HTMLElement) {
         slab(g, offset(el), 22, 12, black("#202022"), 6);
         const c = offset(el.querySelector<HTMLElement>(".grille-cloth")!);
@@ -221,11 +265,12 @@ export function rack3d(rack: HTMLElement) {
         }
     }
 
+    /** Adds the parts of the Raspberry Pi unit. */
     function pi(g: Group, el: HTMLElement) {
         const b = offset(el);
         slab(g, b, 22, 10, black("#27292c"), 4);
         const v = offset(el.querySelector<HTMLElement>(".pi-vents")!);
-        // vent slots, like the sleds on the real one
+        // The ventilation slots, as on the real rack.
         for (let x = v.x + 3; x < v.x + v.w - 4; x += 7) {
             slab(g, { x, y: v.y + 1, w: 2.6, h: v.h - 2 }, 1, 10.4, hole(), 1);
         }
@@ -234,6 +279,7 @@ export function rack3d(rack: HTMLElement) {
         slab(g, o, 1, 10.8, mat("glass", { color: "#08090b", roughness: 0.5 }), 1);
     }
 
+    /** Adds the body of the mixer and the slots of its faders. */
     function mixer(g: Group, el: HTMLElement) {
         slab(g, offset(el), 22, 10, black("#2b2c2f"), 6);
         for (const f of el.querySelectorAll<HTMLElement>(".fader")) {
@@ -242,17 +288,19 @@ export function rack3d(rack: HTMLElement) {
         }
     }
 
+    /** Adds the frame of the dot display. */
     function bottom() {
         const d = offset(rack.querySelector<HTMLElement>(".dots")!);
         slab(scene, { x: d.x - 6, y: d.y - 6, w: d.w + 12, h: d.h + 12 }, 8, 6, black("#222326"), 7, [d]);
         slab(scene, d, 2, 1.5, hole(), 4);
     }
 
-    // ---------- things that move ----------
+    // ---------- parts that move ----------
     let movers: Mover[] = [];
     let jacks: Mover[] = [];
     let caps: { el: HTMLElement; mesh: Group; at: string }[] = [];
 
+    /** Makes all the parts again. It runs at the start and when the size of the rack changes. */
     function build() {
         scene.children.filter((o) => o instanceof Mesh || o instanceof Group).forEach((o) => scrap(o as Group));
         W = rack.offsetWidth;
@@ -294,7 +342,7 @@ export function rack3d(rack: HTMLElement) {
             caps.push({ el, mesh: g, at: "" });
         }
 
-        // fit the camera and the light to the rack
+        // Adjust the camera and the light to the rack.
         const h = H + PAD * 2, w = W + PAD * 2;
         camera.fov = (2 * Math.atan(h / 2 / FAR) * 180) / Math.PI;
         camera.aspect = w / h;
@@ -315,6 +363,7 @@ export function rack3d(rack: HTMLElement) {
         sharp = 0;
     }
 
+    /** Removes an object and releases its memory. */
     function scrap(o: Group | Mesh) {
         o.traverse((c) => { if (c instanceof Mesh) c.geometry.dispose(); });
         scene.remove(o);
@@ -325,7 +374,11 @@ export function rack3d(rack: HTMLElement) {
     let fixtures: Group | null = null;
     let fixtureKey = "";
 
-    // Cables.tsx still decides every route; this gives each one a body
+    /**
+     * Reads the SVG paths that `Cables.tsx` calculates, and makes a 3D cable for each path.
+     *
+     * @returns True if something changed.
+     */
     function readCables() {
         const found = all(".cables .cable") as unknown as SVGGElement[];
         if (!found.length) return false;
@@ -347,7 +400,7 @@ export function rack3d(rack: HTMLElement) {
             const n = Math.max(24, Math.round(L / 7));
             c.pts = Array.from({ length: n + 1 }, (_, k) => {
                 const p = c.paths.getPointAtLength((L * k) / n);
-                // each cable keeps its own depth, so crossing ones don't cut into each other
+                // Each cable has a different depth, so that cables do not cut into each other.
                 const lift = Math.min(1, Math.min(k, n - k) / 6);
                 return new Vector3(p.x, p.y, 10 + (CABLE_Z - 10 + i * 0.9) * lift + Math.sin(k / 5 + i) * 0.8 * lift);
             });
@@ -363,25 +416,26 @@ export function rack3d(rack: HTMLElement) {
         return changed;
     }
 
+    /** Makes the tube and the two plugs of a cable. */
     function shape(c: Loom) {
         for (const child of [...c.group.children]) { (child as Mesh).geometry.dispose(); c.group.remove(child); }
         const n = c.pts.length - 1;
-        // weight and swing: nothing at the plugs, most in the middle of a run
+        // The amount that each point can swing: 0 at the plugs, and the most in the middle.
         const pts = c.pts.map((p, k) => {
-            const free = Math.max(0, Math.sin((Math.PI * k) / n)) ** 0.6 * // rounding can dip below 0 at the far plug
+            const free = Math.max(0, Math.sin((Math.PI * k) / n)) ** 0.6 * // rounding can give a value below 0 at the last plug
                 Math.abs(Math.sin(p.y / 56));
             const z = p.z + c.sway * free * 0.5;
-            const k2 = (FAR - z) / FAR; // so it lines up with the page's path from the camera
+            const k2 = (FAR - z) / FAR; // keeps the cable in line with the SVG path, as the camera sees it
             return new Vector3(X(p.x + c.sway * free) * k2, Y(p.y + Math.abs(c.sway) * free * 0.25) * k2, z);
         });
         const jacket = mat(`cable${c.color}`, { color: c.color, bumpMap: speck, bumpScale: 0.5, roughness: 0.72 });
         const curve = new CatmullRomCurve3(pts, false, "centripetal");
         add(c.group, new TubeGeometry(curve, n * 2, 2.5, 8), jacket, 0, 0, 0);
 
-        // plugs: clear body, gold contacts, rubber boot
+        // The plugs: a clear body, gold contacts and a rubber boot.
         for (const [p, down] of [[c.pts[0], -1], [c.pts[n], c.pts[n].y < c.pts[n - 3].y ? -1 : 1]] as const) {
-            const into = down === -1 ? 1 : -1;          // which way the boot points, down the screen
-            const face = p.y - into * BOOT;              // where the plug meets the jack
+            const into = down === -1 ? 1 : -1; // direction of the boot: 1 is down the screen
+            const face = p.y - into * BOOT; // where the plug touches the jack
             const z = 12;
             const boot = new CylinderGeometry(into > 0 ? 4.6 : 3, into > 0 ? 3 : 4.6, BOOT, 10);
             add(c.group, boot, jacket, X(p.x), Y(face + into * (BOOT / 2 + 1)), z);
@@ -392,6 +446,7 @@ export function rack3d(rack: HTMLElement) {
         }
     }
 
+    /** Makes the hooks and the straps that hold the cables. */
     function hooks() {
         if (fixtures) scrap(fixtures);
         fixtures = new Group();
@@ -411,8 +466,9 @@ export function rack3d(rack: HTMLElement) {
         }
     }
 
-    // brushing a cable with the mouse sets it swinging
-    let px = 0;
+    // The mouse makes a cable swing when it moves across the cable.
+    let px = 0; // the last x position of the mouse
+    /** Finds the cables near the mouse and gives them speed. */
     const brush = (e: PointerEvent) => {
         const home = rack.getBoundingClientRect();
         const s = home.width / W;
@@ -426,9 +482,14 @@ export function rack3d(rack: HTMLElement) {
     };
 
     // ---------- drawing ----------
+    // sharp: the pixel ratio now. lit: the lights of the last frame. visible: the rack is in
+    // view. stale: the next frame must draw.
     let sharp = 0, lit = "", visible = true, frameId = 0, last = 0, stale = true;
 
-    // follow the light that's on, gently: the room tints, the rack stays itself
+    /**
+     * Adjusts the light of the scene to the light of the page. The colors of the rack change only
+     * a little.
+     */
     function relight() {
         const { a, b, t } = getBlend();
         const key = `${a} ${b} ${t.toFixed(2)}`;
@@ -437,6 +498,7 @@ export function rack3d(rack: HTMLElement) {
         const tint = new Color(lights[a].field).lerp(new Color(lights[b].field), t);
         sky.groundColor.set("#8a857f").lerp(tint, 0.6);
         fill.color.set("#ffffff").lerp(tint, 0.5);
+        /** Returns the brightness of the scene for a light. */
         const dim = (i: number) => (lights[i].id === "off" ? 0.62 : 1);
         const level = dim(a) + (dim(b) - dim(a)) * t;
         sun.intensity = 1.9 * level;
@@ -444,6 +506,7 @@ export function rack3d(rack: HTMLElement) {
         stale = true;
     }
 
+    /** Runs for each frame of the browser. It draws only if something changed. */
     function step(now: number) {
         frameId = requestAnimationFrame(step);
         const dt = Math.min(0.05, (now - last) / 1000);
@@ -470,14 +533,14 @@ export function rack3d(rack: HTMLElement) {
         }
         for (const c of loom) {
             if (!c.sway && !c.speed) continue;
-            c.speed += (-c.sway * 160 - c.speed * 5) * dt; // a damped spring
+            c.speed += (-c.sway * 160 - c.speed * 5) * dt; // a spring with damping
             c.sway += c.speed * dt;
             if (Math.abs(c.sway) < 0.05 && Math.abs(c.speed) < 0.5) c.sway = c.speed = 0;
             shape(c);
             stale = true;
         }
 
-        // draw at the size it's shown, once it has stopped zooming
+        // After the rack stops its zoom, draw at the size that it has on the screen.
         if (!rack.style.willChange || !sharp) {
             const most = (isNarrow() ? 2048 : 3000) / Math.max(W + PAD * 2, H + PAD * 2);
             const want = Math.min(most, Math.max(1, s * Math.min(devicePixelRatio, 2)));
@@ -495,16 +558,18 @@ export function rack3d(rack: HTMLElement) {
         canvas.dataset.drawn = "";
     }
 
-    // if the graphics card drops us, the flat rack is still there
+    // If the browser loses the WebGL context, show the flat rack again.
     const lost = () => rack.classList.remove("is-3d");
     canvas.addEventListener("webglcontextlost", lost);
     canvas.addEventListener("webglcontextrestored", () => { stale = true; });
 
     rack.prepend(canvas);
     build();
-    const ro = new ResizeObserver(() => { if (rack.offsetWidth !== W || rack.offsetHeight !== H) build(); });
+    // When the visitor leaves the page, the size becomes 0 before the cleanup runs. Do not build then,
+    // because three.js cannot cut a hole that has no size.
+    const ro = new ResizeObserver(() => { if (rack.offsetWidth && (rack.offsetWidth !== W || rack.offsetHeight !== H)) build(); });
     ro.observe(rack);
-    const io = new IntersectionObserver((seen) => { visible = seen[seen.length - 1].isIntersecting; }, { rootMargin: "100px" }); // the last word wins
+    const io = new IntersectionObserver((seen) => { visible = seen[seen.length - 1].isIntersecting; }, { rootMargin: "100px" }); // use only the last entry
     io.observe(rack);
     rack.addEventListener("pointermove", brush);
     frameId = requestAnimationFrame(step);

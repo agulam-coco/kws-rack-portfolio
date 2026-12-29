@@ -1,10 +1,11 @@
 import { expect, open, test } from "./helpers";
 
+/** Returns the scroll position. It runs in the page. */
 const scrollY = () => window.scrollY;
 
 test("reloading part way down starts again at the top", async ({ page }) => {
-    // a slow picture holds back the load event, which is when the browser
-    // would put the old scroll position back
+    // A slow picture delays the load event. At that event, the browser can restore the old scroll
+    // position.
     await page.route("**/boot-bay.webp", async (r) => {
         await new Promise((done) => setTimeout(done, 1500));
         await r.continue();
@@ -16,7 +17,7 @@ test("reloading part way down starts again at the top", async ({ page }) => {
     await page.reload();
     await expect(page.locator(".loader")).toHaveClass(/is-done/, { timeout: 40_000 });
     await page.waitForLoadState("load");
-    await page.waitForTimeout(1000); // the restore, if any, has happened by now
+    await page.waitForTimeout(1000); // after this time, a restore is complete
     expect(await page.evaluate(scrollY)).toBe(0);
 });
 
@@ -30,7 +31,7 @@ test("the page doesn't scroll behind the boot screen", async ({ page }) => {
     await page.waitForTimeout(1000);
     expect(await page.evaluate(scrollY)).toBe(0);
 
-    // and it scrolls again afterwards
+    // After the boot screen, the page scrolls again.
     await page.mouse.wheel(0, 600);
     await expect.poll(() => page.evaluate(scrollY)).toBeGreaterThan(300);
 });

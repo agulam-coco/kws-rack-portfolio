@@ -1,6 +1,6 @@
-/* ---------- write-ups (/projects/:slug) ----------
-   White paper, one narrow column in the middle, and pictures that step out
-   past it. The light you picked on the rack tints the top and fills the foot. */
+/* ---------- the write-ups (/projects/:slug) ----------
+   A white page with one narrow column in the middle. The pictures are wider than the text. The
+   selected light gives the color of the large word and of the footer. */
 .writeup {
     --col: 560px;
     --wide: 860px;
@@ -11,12 +11,13 @@
     color: var(--deep);
 }
 
+/* The name of the project in very large letters, at the top. */
 .wu-wall {
     position: absolute;
     top: 0;
     left: 50%;
     margin: 0;
-    /* fills the page edge to edge whatever the word is, and the top is cut off */
+    /* Each word fills the full width of the page. The top of the letters is cut off. */
     font-size: min(calc(200vw / var(--letters)), 46vw);
     font-stretch: 100%;
     font-weight: 850;
@@ -46,7 +47,7 @@
 
 .wu-nav a:hover, .wu-body a:hover, .qv-links a:hover { text-decoration-thickness: 3px; }
 
-/* ----- header ----- */
+/* ----- the header ----- */
 .wu-head {
     position: relative;
     max-width: var(--wide);
@@ -89,7 +90,7 @@
 .wu-body li { margin-bottom: 8px; }
 .wu-body strong { font-weight: 650; }
 
-/* a heading is only the first line of the next part, in bold */
+/* A heading is only a bold first line. */
 .wu-body h2 {
     margin: 64px 0 4px;
     font-size: inherit;
@@ -124,7 +125,7 @@
     line-height: 1.5;
 }
 
-/* ----- pictures, wider than the words ----- */
+/* ----- pictures, wider than the text ----- */
 .wu-body p > img:only-child,
 .wu-body > img,
 .wu-body > video,
@@ -156,7 +157,7 @@
 .wu-grid-2 { grid-template-columns: 1fr 1fr; }
 .wu-grid-wide img { aspect-ratio: 4 / 3; }
 
-/* one tall picture on the left and two stacked beside it */
+/* One high picture on the left, and two pictures beside it. */
 .wu-grid-3 { grid-template-columns: 1fr 1fr; }
 .wu-grid-3 figure:first-child { grid-row: span 2; }
 .wu-grid-3 figure:first-child img { height: 100%; }
@@ -165,7 +166,7 @@
 .wu-gallery { columns: 3 220px; column-gap: 6px; }
 .wu-body .wu-gallery img { display: block; width: 100%; margin: 0 0 6px; break-inside: avoid; }
 
-/* ----- previous and next, lit by the same light ----- */
+/* ----- links to the previous and the next project, in the color of the selected light ----- */
 .wu-foot {
     display: grid;
     grid-template-columns: 1fr 1fr;

@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { Link } from "react-router";
 import { usePageFocus } from "../hooks/usePageFocus";
 
+/** The page for an unknown address. */
 export default function NotFound() {
     const page = useRef<HTMLElement>(null);
     usePageFocus(page);

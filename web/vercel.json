@@ -7,7 +7,7 @@
     ],
     "headers": [
         {
-            "source": "/(media|fonts)/(.*)",
+            "source": "/media/(.*)",
             "headers": [
                 {
                     "key": "Cache-Control",

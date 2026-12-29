@@ -1,13 +1,14 @@
 import { expect, open, test } from "./helpers";
 
-// the real 3D scene, one test at a time: it is heavy without a graphics chip
+// These tests draw the real 3D scene. They run one at a time, because the scene is slow without a
+// graphics chip.
 test.use({ threeD: true });
 test.describe.configure({ mode: "default", timeout: 120_000 });
 
 test("the boot screen patches all eight ports one at a time, then goes away", async ({ page }) => {
     await page.goto("/");
     const loader = page.locator(".loader");
-    // every count it passes through, noted inside the page so none are missed
+    // The page records each count, so that the test does not miss one.
     const counts = await loader.evaluate((el) => new Promise<number[]>((done) => {
         const seen = [Number(el.getAttribute("data-plugged"))];
         new MutationObserver(() => {
@@ -22,7 +23,7 @@ test("the boot screen patches all eight ports one at a time, then goes away", as
 });
 
 test("every port's lights come on once its cable is in", async ({ page }) => {
-    // cables that are simply there, not animated: the same lights on any machine
+    // With less motion, the cables do not move. Thus the result is the same on all computers.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     await expect(page.locator(".loader canvas")).toHaveAttribute("data-lit", "8", { timeout: 90_000 });
@@ -30,6 +31,7 @@ test("every port's lights come on once its cable is in", async ({ page }) => {
 
 test("the light you pick is still on when you come back", async ({ page }) => {
     await open(page, "/");
+    /** Returns the current color of the page. */
     const field = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--field").trim());
     expect(await field()).toBe("#f7a8c4");
     await page.getByRole("slider", { name: "Lights" }).fill("1");

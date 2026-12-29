@@ -1,4 +1,5 @@
-/* ---------- quick view (/quick) ---------- same paper, laid out like a resume */
+/* ---------- the quick view (/quick) ----------
+   It uses the white page of the write-ups, with the layout of a resume. */
 .quick { padding-bottom: 100px; }
 
 .quick header, .quick section {

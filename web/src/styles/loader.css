@@ -1,3 +1,5 @@
+/* ---------- the boot screen ----------
+   index.html contains the styles of the still picture that shows first. */
 .loader {
     position: fixed;
     inset: 0;
@@ -18,11 +20,11 @@
     .loader.is-done { transform: none; opacity: 0; }
 }
 
-/* drawn by lib/patchbay.ts */
+/* The canvas that lib/patchbay.ts draws on. */
 .bl {
     width: 100%;
     height: 100%;
 }
 
-/* no scrolling what you can't see yet */
+/* No scroll while the boot screen covers the page. */
 html:has(.loader:not(.is-done)) { overflow: hidden; }

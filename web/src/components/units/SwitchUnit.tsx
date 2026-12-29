@@ -4,22 +4,28 @@ import { askFor, setActive } from "../../lib/active";
 import { cameraState, jumpTo } from "../../lib/cameraState";
 import { isNarrow } from "../../lib/screen";
 
+/** One port of the switch. */
 type Port = (typeof ports)[number];
 
+/** The network switch, which is the menu of the site. Each port goes to one stop. */
 export default function SwitchUnit() {
+    /** Returns the click function for a port. */
     const go = (p: Port) => (e: React.MouseEvent<HTMLButtonElement>) => {
-        // flash this port's LED (restart the animation if it's already running)
+        // Start the blink of the port light again, also if it blinks now. The read of
+        // `offsetWidth` makes the browser apply the removal first.
         const btn = e.currentTarget;
         btn.classList.remove("is-firing");
         void btn.offsetWidth;
         btn.classList.add("is-firing");
 
+        // If the shelf is in view, make the project active now. If not, the shelf does it on
+        // arrival.
         const there = stages[cameraState.stage].id === p.stage;
         if (there && getProject(p.cable)) setActive(p.cable);
         else if (getProject(p.cable)) askFor(p.cable);
 
-        // Pressed with a key (no click count): move focus to what you asked
-        // for, so the next Tab carries on from there instead of jumping back.
+        // A key press has no click count. Move the focus to the item that the visitor asked for,
+        // so that the next Tab continues from there.
         if (e.detail === 0 && p.stage !== "home") {
             const target = p.cable === "contact" ? '[data-panel="contact"] a'
                 : isNarrow() ? `[data-name="${p.cable}"] a` : `[data-project="${p.cable}"]`;

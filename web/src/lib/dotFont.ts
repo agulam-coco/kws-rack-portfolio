@@ -1,5 +1,7 @@
-// A 5x7 dot font for the display at the bottom of the rack. Each number is one
-// column of dots, with the top dot in the lowest bit.
+/**
+ * A 5x7 dot font for the display at the bottom of the rack. Each number is one column of dots.
+ * The lowest bit is the top dot.
+ */
 const font: Record<string, number[]> = {
     A: [0x7e, 0x11, 0x11, 0x11, 0x7e], B: [0x7f, 0x49, 0x49, 0x49, 0x36], C: [0x3e, 0x41, 0x41, 0x41, 0x22],
     D: [0x7f, 0x41, 0x41, 0x22, 0x1c], E: [0x7f, 0x49, 0x49, 0x49, 0x41], F: [0x7f, 0x09, 0x09, 0x09, 0x01],
@@ -17,6 +19,9 @@ const font: Record<string, number[]> = {
     "+": [0x08, 0x08, 0x3e, 0x08, 0x08], "'": [0x05, 0x03], "-": [0x08, 0x08, 0x08, 0x08], " ": [0, 0, 0],
 };
 
-// text as columns of dots, one empty column between letters
+/**
+ * Changes text into columns of dots, with one empty column after each letter. A character that is
+ * not in the font becomes a space.
+ */
 export const toColumns = (text: string) =>
     [...text.toUpperCase()].flatMap((ch) => [...(font[ch] ?? font[" "]), 0]);

@@ -1,18 +1,24 @@
 import { CanvasTexture, Color, ShaderMaterial, TextureLoader, Vector3, type Texture } from "three";
 
-// ---------- how the tokens are colored ----------
-// Nothing here has a color of its own. Every part has a role, and the roles
-// are filled in from whichever light is on. Shadows are printed as dots, like
-// the dot display on the rack, so a token never fades to a muddy grey.
+/**
+ * The part that a color has on a token.
+ *
+ * A token has no fixed colors. Each part has a role, and the selected light gives the color of
+ * each role. The shader prints shadows as dots, like the dot display on the rack, so a token
+ * never becomes gray.
+ */
 export type Role = "ink" | "paper" | "light" | "dark" | "pop";
 
+/** The current color of each role. All the materials share these objects. */
 export const palette: Record<Role, { value: Color }> = {
-    ink: { value: new Color() },   // same as the letters
+    ink: { value: new Color() }, // the same as the letters
     paper: { value: new Color() }, // the opposite of ink
-    light: { value: new Color() }, // whichever of those two is lighter
-    dark: { value: new Color() },  // and whichever is darker
-    pop: { value: new Color() },   // the third color
+    light: { value: new Color() }, // the lighter color of ink and paper
+    dark: { value: new Color() }, // the darker color of ink and paper
+    pop: { value: new Color() }, // the third color
 };
+
+/** The size of the shadow dots, in canvas pixels. The engine changes it for each canvas. */
 export const dotSize = { value: 6 };
 
 const vertexShader = `
@@ -56,9 +62,16 @@ void main() {
     gl_FragColor = vec4(col, 1.0);
 }`;
 
+/** The direction of the light. */
 const sun = { value: new Vector3(-0.5, 0.62, 0.6).normalize() };
 
-// map: red is painted in `mark`, green in `mark2`
+/**
+ * Makes the material of a part.
+ *
+ * @param role - The base color.
+ * @param opts - `map` is a drawing: its red parts get the color `mark`, and its green parts get
+ *   `mark2`. `lit` is 0 for a part without shadows, such as a screen.
+ */
 export function paint(role: Role, opts: { map?: Texture; mark?: Role; mark2?: Role; lit?: number } = {}) {
     return new ShaderMaterial({
         vertexShader, fragmentShader,
@@ -70,8 +83,9 @@ export function paint(role: Role, opts: { map?: Texture; mark?: Role; mark2?: Ro
     });
 }
 
-// a drawing where red means `mark` and lime means `mark2`
+/** The two colors for a drawing: red becomes `mark`, and green becomes `mark2`. */
 export const MARK = "#f00", MARK2 = "#0f0";
+/** Makes a texture from a drawing on a black canvas. */
 export function drawing(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
     const el = document.createElement("canvas");
     el.width = w; el.height = h;
@@ -84,12 +98,14 @@ export function drawing(w: number, h: number, draw: (c: CanvasRenderingContext2D
     return t;
 }
 
+/** Loads an image as a texture. */
 export function picture(src: string) {
     const t = new TextureLoader().load(src);
     t.anisotropy = 8;
     return t;
 }
 
+/** Sets the font of a canvas and centers its text. */
 export function font(c: CanvasRenderingContext2D, px: number, weight = 800, stretch: CanvasFontStretch = "condensed") {
     c.font = `${weight} ${px}px "Archivo Variable", Arial, sans-serif`;
     c.fontStretch = stretch;
