@@ -565,7 +565,9 @@ export function rack3d(rack: HTMLElement) {
 
     rack.prepend(canvas);
     build();
-    const ro = new ResizeObserver(() => { if (rack.offsetWidth !== W || rack.offsetHeight !== H) build(); });
+    // When the visitor leaves the page, the size becomes 0 before the cleanup runs. Do not build then,
+    // because three.js cannot cut a hole that has no size.
+    const ro = new ResizeObserver(() => { if (rack.offsetWidth && (rack.offsetWidth !== W || rack.offsetHeight !== H)) build(); });
     ro.observe(rack);
     const io = new IntersectionObserver((seen) => { visible = seen[seen.length - 1].isIntersecting; }, { rootMargin: "100px" }); // use only the last entry
     io.observe(rack);
